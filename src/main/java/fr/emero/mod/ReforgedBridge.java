@@ -18,6 +18,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -115,6 +117,32 @@ final class ReforgedBridge {
          player.sendSystemMessage(Component.literal("§a[Émero] Objectif terminé : §f" + q.title() + "§a. Récompense à récupérer dans le journal des quêtes (touche K, ou J pour les quêtes, V pour le casier)."));
          send(player, false, ReforgedView.note("QUEST", q.title(), "+" + Money.number(q.emeraldReward()) + " Ɇ · +" + q.seasonXp() + " XP saison"));
          player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.7F, 1.2F);
+      }
+   }
+
+   /**
+    * Auras de particules : appelé toutes les 4 ticks. Le serveur envoie les particules, donc tous les joueurs
+    * proches les voient. Seuls les cosmétiques possédés ET équipés (validés par le serveur) sont rendus.
+    */
+   static void auraTick(MinecraftServer server) {
+      if (Service.reforged == null) return;
+      for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+         if (p.isSpectator() || !(p.level() instanceof ServerLevel level)) continue;
+         String aura = Service.reforged.locker.equipped(p.getUUID(), Cosmetics.Slot.AURA);
+         if (aura.isEmpty()) continue;
+         double x = p.getX(), y = p.getY(), z = p.getZ();
+         switch (aura) {
+            case "cos:aura-ember" -> {
+               level.sendParticles(ParticleTypes.FLAME, x, y + 0.15, z, 2, 0.35, 0.05, 0.35, 0.01);
+               level.sendParticles(ParticleTypes.SMALL_FLAME, x, y + 1.0, z, 1, 0.4, 0.5, 0.4, 0.005);
+            }
+            case "cos:aura-frost" -> level.sendParticles(ParticleTypes.SNOWFLAKE, x, y + 1.0, z, 3, 0.45, 0.7, 0.45, 0.01);
+            case "cos:aura-royal" -> {
+               level.sendParticles(ParticleTypes.END_ROD, x, y + 1.0, z, 2, 0.4, 0.8, 0.4, 0.01);
+               level.sendParticles(ParticleTypes.ENCHANT, x, y + 1.3, z, 2, 0.5, 0.6, 0.5, 0.2);
+            }
+            default -> { }
+         }
       }
    }
 

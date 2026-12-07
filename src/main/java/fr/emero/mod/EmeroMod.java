@@ -71,6 +71,9 @@ public class EmeroMod {
       }
 
       ticks++;
+      if (ticks % 4L == 0L) {
+         ReforgedBridge.auraTick(e.getServer());
+      }
       if (ticks % 1200L == 0L) {
          ReforgedBridge.tick(e.getServer(), System.currentTimeMillis());
       }
