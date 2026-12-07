@@ -18,6 +18,16 @@ final class ClientHandler {
       CosmeticStore.receive(c.data());
    }
 
+   static void onEmote(Net.Emote em, IPayloadContext ctx) {
+      net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+      if (mc.level == null) return;
+      try {
+         CosmeticStore.playEmote(java.util.UUID.fromString(em.player()), em.id(), mc.level.getGameTime());
+      } catch (IllegalArgumentException ignored) {
+         // identifiant invalide
+      }
+   }
+
    static void onState(Net.State state, IPayloadContext ctx) {
       EmeroScreen.receive(state.open(), state.data());
    }

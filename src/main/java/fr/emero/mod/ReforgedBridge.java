@@ -219,7 +219,36 @@ final class ReforgedBridge {
    }
 
    /** Requête de l'interface (champs : action, s, a, b, …). Ne fait confiance à rien venant du client. */
+   private static final java.util.Map<java.util.UUID, Long> EMOTE_CD = new java.util.concurrent.ConcurrentHashMap<>();
+
+   /** Joue l'emote équipée : visible par tous, avec quelques particules. Pause de 3 s entre deux emotes. */
+   static void emote(ServerPlayer p) {
+      if (Service.reforged == null) return;
+      long now = System.currentTimeMillis();
+      Long last = EMOTE_CD.get(p.getUUID());
+      if (last != null && now - last < 3000L) return;
+      String id = Service.reforged.locker.equipped(p.getUUID(), Cosmetics.Slot.EMOTE);
+      if (id == null) {
+         p.sendSystemMessage(Component.literal("§6[Émero] Aucune emote équipée — ouvrez le casier (touche V)."));
+         return;
+      }
+      EMOTE_CD.put(p.getUUID(), now);
+      PacketDistributor.sendToAllPlayers(new Net.Emote(p.getUUID().toString(), id), new CustomPacketPayload[0]);
+      if (p.level() instanceof net.minecraft.server.level.ServerLevel level) {
+         var type = switch (id) {
+            case "cos:emote-cheer" -> ParticleTypes.FIREWORK;
+            case "cos:emote-dance" -> ParticleTypes.NOTE;
+            default -> ParticleTypes.HAPPY_VILLAGER;
+         };
+         level.sendParticles(type, p.getX(), p.getY() + 2.2, p.getZ(), 14, 0.5, 0.4, 0.5, 0.05);
+      }
+   }
+
    static void handleRequest(ServerPlayer p, String[] r) {
+      if (r[0].equals("rf_emote")) {
+         emote(p);
+         return;
+      }
       if (Service.reforged == null || Service.eco == null) return;
       long now = System.currentTimeMillis();
       String action = r[0];

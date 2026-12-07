@@ -149,6 +149,102 @@ for side, sg in (("L", 1), ("R", -1)):
             Cube(-0.7, 0, -0.2, 1.4, ln * 0.5, 0.5, (255, 252, 232), 0, "grad", (255, 224, 140))]))
 
 
+# ───────────── Armure d'Émero (4 pièces) : vert émeraude, or, gemmes ─────────────
+EM = (28, 150, 98); EM_D = (14, 96, 66); EM_L = (60, 214, 150); GEM = (80, 255, 190)
+
+
+def mirror(cubes):
+    return [Cube(-(c.x + c.w), c.y, c.z, c.w, c.h, c.d, c.color, c.grow, c.pat, c.tip) for c in cubes]
+
+
+p = model("armor-helm", 128)
+p.append(Part("shell", None, cubes=[
+    Cube(-4.7, -8.9, -4.7, 9.4, 3.1, 9.4, EM, 0, "noise"),
+    Cube(-4.8, -6.3, -4.8, 9.6, 0.7, 9.6, GOLD, 0, "noise"),
+    Cube(-5.3, -7.2, -2.6, 0.7, 4.4, 5.2, EM_D, 0, "noise"),
+    Cube(4.6, -7.2, -2.6, 0.7, 4.4, 5.2, EM_D, 0, "noise"),
+    Cube(-1.1, -8.3, -5.3, 2.2, 2.0, 0.6, GEM, 0, "facet"),
+]))
+p.append(Part("crest", None, cubes=[
+    Cube(-0.6, -11.4, -4.2, 1.2, 2.6, 8.4, EM_L, 0, "noise"),
+    Cube(-0.5, -12.6, -2.2, 1.0, 1.4, 4.4, GOLD, 0, "noise"),
+]))
+for side, sg in (("L", 1), ("R", -1)):
+    p.append(Part("blade" + side, None, (sg * 5.0, -7.2, 0.0, 0.0, 0.0, sg * -0.7), [
+        Cube(0 if sg > 0 else -4.5, -0.6, -2.0, 4.5, 1.2, 4.0, GOLD, 0, "noise"),
+        Cube(3 if sg > 0 else -5.5, -0.4, -1.0, 2.5, 0.8, 2.0, GOLD_L)]))
+
+p = model("armor-chest", 128)
+p.append(Part("torso", None, cubes=[
+    Cube(-4.6, -0.3, -2.7, 9.2, 7.4, 5.4, EM, 0, "noise"),
+    Cube(-0.8, -0.35, -2.8, 1.6, 7.4, 0.3, GOLD, 0, "noise"),
+    Cube(-4.7, 7.1, -2.8, 9.4, 1.8, 5.6, GOLD, 0, "noise"),
+    Cube(-4.6, 8.9, -2.7, 9.2, 2.6, 5.4, EM_D, 0, "noise"),
+    Cube(-5.2, -1.2, -3.2, 10.4, 1.5, 6.4, EM_D, 0, "noise"),
+    Cube(-1.4, 1.6, -3.2, 2.8, 2.8, 0.5, GEM, 0, "facet"),
+]))
+paul = [Cube(-4.4, -2.8, -3.0, 5.8, 1.6, 6.0, EM, 0, "noise"),
+        Cube(-4.9, -1.4, -3.3, 6.8, 1.3, 6.6, EM_D, 0, "noise"),
+        Cube(-5.3, -4.3, -0.6, 1.2, 2.4, 1.2, GOLD, 0, "noise"),
+        Cube(-4.1, 5.8, -2.7, 5.2, 3.0, 5.4, EM, 0, "noise"),
+        Cube(-4.2, 5.6, -2.8, 5.4, 0.7, 5.6, GOLD, 0, "noise")]
+p = model("armor-pauld-r", 128)
+p.append(Part("pad", None, cubes=paul))
+p = model("armor-pauld-l", 128)
+p.append(Part("pad", None, cubes=mirror(paul)))
+
+p = model("armor-legs", 64)
+p.append(Part("guard", None, cubes=[
+    Cube(-2.6, -0.2, -2.6, 5.2, 5.0, 5.2, EM, 0, "noise"),
+    Cube(-2.7, 4.7, -3.1, 5.4, 2.4, 1.0, GOLD, 0, "noise"),
+    Cube(-2.6, 4.8, -2.6, 5.2, 2.4, 5.2, EM_D, 0, "noise"),
+    Cube(-1.0, 0.6, -2.9, 2.0, 2.0, 0.4, GEM, 0, "facet"),
+]))
+p = model("armor-boots", 64)
+p.append(Part("boot", None, cubes=[
+    Cube(-2.6, 8.0, -2.6, 5.2, 3.6, 5.2, EM_D, 0, "noise"),
+    Cube(-2.7, 10.3, -3.5, 5.4, 1.5, 1.1, GOLD, 0, "noise"),
+    Cube(-2.8, 11.5, -3.1, 5.6, 0.6, 6.2, (30, 40, 36), 0, "noise"),
+    Cube(-0.5, 8.4, 2.6, 1.0, 3.0, 2.0, GOLD, 0, "noise"),
+    Cube(-2.7, 7.6, -2.7, 5.4, 0.6, 5.4, GOLD_D, 0, "noise"),
+]))
+
+# ───────────── Emotes : accessoires 3D animés au-dessus de la tête ─────────────
+SKIN = (255, 208, 90)
+p = model("emote-wave")
+p.append(Part("hand", None, (0, -16, 0, 0, 0, 0), [
+    Cube(-2, -4, -0.6, 4, 4, 1.2, SKIN, 0, "noise"),
+    Cube(2, -3.2, -0.6, 1.4, 2.4, 1.2, SKIN, 0, "noise"),
+    Cube(-2, -7, -0.5, 0.9, 3, 1, SKIN, 0, "noise"), Cube(-0.9, -7.8, -0.5, 0.9, 3.8, 1, SKIN, 0, "noise"),
+    Cube(0.2, -7.4, -0.5, 0.9, 3.4, 1, SKIN, 0, "noise"), Cube(1.2, -6.5, -0.5, 0.9, 2.5, 1, SKIN, 0, "noise"),
+    Cube(-2.2, 0, -0.8, 4.4, 1.2, 1.6, (60, 190, 255), 0, "noise"),
+]))
+for i, (px, py, col) in enumerate([(-5, -21, (255, 245, 150)), (5, -20, (150, 230, 255)), (0, -24, (255, 190, 220))]):
+    p.append(Part("spark%d" % i, None, (px, py, 0, 0, 0, 0.78), [Cube(-0.8, -0.8, -0.8, 1.6, 1.6, 1.6, col, 0, "facet")]))
+
+p = model("emote-cheer")
+p.append(Part("trophy", None, (0, -15, 0, 0, 0, 0), [
+    Cube(-2.5, -6, -2.5, 5, 3.4, 5, GOLD, 0, "facet"),
+    Cube(-3.6, -5.4, -0.6, 1.2, 2.4, 1.2, GOLD_D), Cube(2.4, -5.4, -0.6, 1.2, 2.4, 1.2, GOLD_D),
+    Cube(-0.7, -2.6, -0.7, 1.4, 2.0, 1.4, GOLD_D),
+    Cube(-2.2, -0.6, -2.2, 4.4, 1.2, 4.4, (120, 78, 40), 0, "noise"),
+    Cube(-1.2, -5.2, -2.7, 2.4, 1.2, 0.4, GOLD_L),
+]))
+p.append(Part("ring", None, (0, -18, 0, 0, 0, 0)))
+for i, col in enumerate([(255, 90, 110), (90, 200, 255), (255, 225, 90), (120, 255, 160), (255, 140, 220), (180, 140, 255)]):
+    a = i * math.pi / 3
+    p.append(Part("conf%d" % i, "ring", (math.cos(a) * 6.0, math.sin(i * 1.7) * 2.5, math.sin(a) * 6.0, 0.4 * i, 0.3 * i, 0), [
+        Cube(-0.9, -0.9, -0.3, 1.8, 1.8, 0.6, col, 0, "facet")]))
+
+p = model("emote-dance")
+p.append(Part("orbit", None, (0, -17, 0, 0, 0, 0)))
+for i, col in enumerate([(255, 143, 184), (110, 220, 255), (255, 226, 110)]):
+    a = i * 2 * math.pi / 3
+    p.append(Part("note%d" % i, "orbit", (math.cos(a) * 6.5, 0, math.sin(a) * 6.5, 0, 0, 0), [
+        Cube(-1.4, 0, -0.5, 2.8, 2.0, 1.0, col, 0, "facet"),
+        Cube(0.5, -5, -0.4, 0.9, 5.2, 0.8, col),
+        Cube(0.5, -5, -0.4, 2.6, 1.1, 0.8, col)]))
+
 # ───────────────────────── textures ─────────────────────────
 def shade(c, f):
     return tuple(max(0, min(255, int(v * f))) for v in c)

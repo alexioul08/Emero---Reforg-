@@ -1142,9 +1142,10 @@ public class ReforgedScreen extends Screen {
       for (int i = this.lScroll; i < Math.min(items.size(), this.lScroll + rows); i++) {
          Cosmetics.Item it = items.get(i);
          if (this.owns(it.id())) {
-            boolean on = it.id().equals(this.m.equipped.get(slot.name()));
+            boolean on = worn(this.m.equipped.get(slot.name()), it.id());
             String id = it.id();
-            if (on) this.btn("Retirer", 1, rx + rw - 86, y + 8, 76, 18, () -> this.send("rf_unequip", slot.name(), 0, 0));
+            if (on && slot == Cosmetics.Slot.ARMOR) this.btn("Retirer", 1, rx + rw - 86, y + 8, 76, 18, () -> this.send("rf_equip", id, 0, 0));
+            else if (on) this.btn("Retirer", 1, rx + rw - 86, y + 8, 76, 18, () -> this.send("rf_unequip", slot.name(), 0, 0));
             else this.btn("Équiper", 0, rx + rw - 86, y + 8, 76, 18, () -> this.send("rf_equip", id, 0, 0));
          }
          y += 38;
@@ -1159,7 +1160,7 @@ public class ReforgedScreen extends Screen {
       int tw = rw / slots.length;
       for (int i = 0; i < slots.length; i++) {
          String eq = this.m.equipped.get(slots[i].name());
-         Cosmetics.Item e = eq == null ? null : Cosmetics.byId(eq);
+         Cosmetics.Item e = eq == null ? null : Cosmetics.byId(eq.split(",")[0]);
          if (e != null) Fx.gradH(g, rx + i * tw + 3, this.cy + 18, tw - 9, 2, e.color(), Fx.a(e.color(), 0.3));
       }
       Cosmetics.Slot slot = slots[this.lSlot];
@@ -1217,7 +1218,7 @@ public class ReforgedScreen extends Screen {
       for (int i = this.lScroll; i < Math.min(items.size(), this.lScroll + rows); i++) {
          Cosmetics.Item it = items.get(i);
          boolean own = this.owns(it.id());
-         boolean on = it.id().equals(this.m.equipped.get(slot.name()));
+         boolean on = worn(this.m.equipped.get(slot.name()), it.id());
          this.card(g, rx, y, rw, 34);
          int col = own ? it.color() : DIM;
          Fx.gradH(g, rx + 1, y + 1, rw / 3, 32, Fx.a(col, own ? 0.28 : 0.08), Fx.a(col, 0.0));
@@ -1261,6 +1262,13 @@ public class ReforgedScreen extends Screen {
       g.fill(cxm + x * u, top + y * u, cxm + (x + w) * u, top + (y + h) * u, c);
    }
 
+   /** Vrai si {@code id} fait partie de ce qui est porté dans l'emplacement (l'armure en contient plusieurs, séparés par des virgules). */
+   private static boolean worn(String equipped, String id) {
+      if (equipped == null) return false;
+      for (String s : equipped.split(",")) if (s.equals(id)) return true;
+      return false;
+   }
+
    /** Personnage en blocs (32 unités de haut) habillé des cosmétiques de {@code look} : emplacement → identifiant. */
    private void drawAvatar(GuiGraphicsExtractor g, int cxm, int feet, int u, Map<String, String> look, long now) {
       boolean anim = this.anim();
@@ -1272,10 +1280,10 @@ public class ReforgedScreen extends Screen {
       Cosmetics.Item cape = Cosmetics.byId(look.getOrDefault("CAPE", ""));
       Cosmetics.Item pack = Cosmetics.byId(look.getOrDefault("BACKPACK", ""));
       Cosmetics.Item hat = Cosmetics.byId(look.getOrDefault("HAT", ""));
-      boolean helm = look.getOrDefault("ARMOR", "").equals("cos:armor-helm");
+      boolean helm = worn(look.get("ARMOR"), "cos:armor-helm");
       // Le casier ne garde qu'une pièce par emplacement : l'aperçu montre la pièce équipée ou survolée.
       String armor = look.getOrDefault("ARMOR", "");
-      boolean chest = armor.equals("cos:armor-chest"), legs = armor.equals("cos:armor-legs"), boots = armor.equals("cos:armor-boots");
+      boolean chest = worn(armor, "cos:armor-chest"), legs = worn(armor, "cos:armor-legs"), boots = worn(armor, "cos:armor-boots");
       int skin = 0xFFD6A27E, shirt = 0xFF2E86D1, pants = 0xFF3A3E9C, shoes = 0xFF2A2B3A;
 
       if (pack != null && pack.id().equals("cos:back-wings")) {

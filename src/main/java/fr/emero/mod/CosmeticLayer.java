@@ -20,14 +20,27 @@ import net.minecraft.world.entity.Entity;
 
 /** Couche de rendu : dessine en 3D les cosmétiques équipés (chapeau, cape, dos) sur chaque joueur. */
 final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
-   private static final Cosmetics.Slot[] SLOTS = {Cosmetics.Slot.HAT, Cosmetics.Slot.CAPE, Cosmetics.Slot.BACKPACK};
    private final Map<String, Anim> models = new HashMap<>();
 
    CosmeticLayer(RenderLayerParent<AvatarRenderState, PlayerModel> parent, EntityModelSet set) {
       super(parent);
       for (String id : CosmeticModels.IDS) {
-         models.put("cos:" + id, new Anim(id, set.bakeLayer(CosmeticModels.loc(id))));
+         models.put(id, new Anim(id, set.bakeLayer(CosmeticModels.loc(id))));
       }
+   }
+
+   private void draw(String model, ModelPart attach, PoseStack pose, SubmitNodeCollector out, int light, AvatarRenderState state) {
+      Anim a = models.get(model);
+      if (a == null) return;
+      pose.pushPose();
+      attach.translateAndRotate(pose);
+      a.setupAnim(state);
+      out.submitModel(a, state, pose, CosmeticModels.texture(model), light, OverlayTexture.NO_OVERLAY, 0);
+      pose.popPose();
+   }
+
+   private static String strip(String id) {
+      return id == null ? null : id.startsWith("cos:") ? id.substring(4) : id;
    }
 
    @Override
@@ -38,17 +51,37 @@ final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
       Entity e = mc.level.getEntity(state.id);
       if (e == null) return;
       PlayerModel pm = getParentModel();
-      for (Cosmetics.Slot slot : SLOTS) {
-         String id = CosmeticStore.get(e.getUUID(), slot);
-         Anim a = id == null ? null : models.get(id);
-         if (a == null) continue;
-         pose.pushPose();
-         if (slot == Cosmetics.Slot.HAT) pm.head.translateAndRotate(pose);
-         else pm.body.translateAndRotate(pose);
-         a.setupAnim(state);
-         out.submitModel(a, state, pose, CosmeticModels.texture(a.id), light, OverlayTexture.NO_OVERLAY, 0);
-         pose.popPose();
+      java.util.UUID u = e.getUUID();
+      String hat = strip(CosmeticStore.get(u, Cosmetics.Slot.HAT));
+      if (hat != null) draw(hat, pm.head, pose, out, light, state);
+      String cape = strip(CosmeticStore.get(u, Cosmetics.Slot.CAPE));
+      if (cape != null) draw(cape, pm.body, pose, out, light, state);
+      String pack = strip(CosmeticStore.get(u, Cosmetics.Slot.BACKPACK));
+      if (pack != null) draw(pack, pm.body, pose, out, light, state);
+      String armor = CosmeticStore.get(u, Cosmetics.Slot.ARMOR);
+      if (armor != null) {
+         for (String piece : armor.split(",")) {
+            switch (strip(piece)) {
+               case "armor-helm" -> draw("armor-helm", pm.head, pose, out, light, state);
+               case "armor-chest" -> {
+                  draw("armor-chest", pm.body, pose, out, light, state);
+                  draw("armor-pauld-r", pm.rightArm, pose, out, light, state);
+                  draw("armor-pauld-l", pm.leftArm, pose, out, light, state);
+               }
+               case "armor-legs" -> {
+                  draw("armor-legs", pm.rightLeg, pose, out, light, state);
+                  draw("armor-legs", pm.leftLeg, pose, out, light, state);
+               }
+               case "armor-boots" -> {
+                  draw("armor-boots", pm.rightLeg, pose, out, light, state);
+                  draw("armor-boots", pm.leftLeg, pose, out, light, state);
+               }
+               default -> { }
+            }
+         }
       }
+      String emote = strip(CosmeticStore.activeEmote(u, mc.level.getGameTime()));
+      if (emote != null) draw(emote, pm.head, pose, out, light, state);
    }
 
    /** Modèle d'un cosmétique, avec sa petite personnalité (balancement de cape, battement d'ailes, lanterne). */
@@ -66,6 +99,15 @@ final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
             p.xRot += x;
             p.yRot += y;
             p.zRot += z;
+         }
+      }
+
+      private void off(String part, float x, float y, float z) {
+         if (root.hasChild(part)) {
+            ModelPart p = root.getChild(part);
+            p.x += x;
+            p.y += y;
+            p.z += z;
          }
       }
 
@@ -92,6 +134,19 @@ final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
             }
          } else if (id.equals("back-satchel")) {
             rot("lantern", Mth.sin(t * 0.1F) * 0.12F, 0.0F, Mth.cos(t * 0.08F) * 0.10F);
+         } else if (id.equals("emote-wave")) {
+            rot("hand", 0.0F, 0.0F, Mth.sin(t * 0.55F) * 0.55F);
+            for (int i = 0; i < 3; i++) {
+               rot("spark" + i, 0.0F, t * 0.1F, 0.0F);
+               off("spark" + i, 0.0F, Mth.sin(t * 0.25F + i * 2.0F) * 1.5F, 0.0F);
+            }
+         } else if (id.equals("emote-cheer")) {
+            rot("trophy", 0.0F, t * 0.08F, 0.0F);
+            off("trophy", 0.0F, Mth.sin(t * 0.3F) * 1.2F, 0.0F);
+            rot("ring", 0.0F, t * 0.12F, 0.0F);
+         } else if (id.equals("emote-dance")) {
+            rot("orbit", 0.0F, t * 0.1F, 0.0F);
+            for (int i = 0; i < 3; i++) off("note" + i, 0.0F, Mth.sin(t * 0.3F + i * 2.0F) * 2.0F, 0.0F);
          } else if (id.equals("hat-explorer")) {
             rot("feather", 0.0F, 0.0F, Mth.sin(t * 0.12F) * 0.05F);
          }

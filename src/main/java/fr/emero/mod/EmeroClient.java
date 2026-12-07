@@ -26,6 +26,7 @@ public class EmeroClient {
    static final KeyMapping OPEN = new KeyMapping("key.emero.open", 75, Category.MISC);
    static final KeyMapping QUESTS = new KeyMapping("key.emero.quests", 74, Category.MISC);
    static final KeyMapping PASS = new KeyMapping("key.emero.pass", 66, Category.MISC);
+   static final KeyMapping EMOTE = new KeyMapping("key.emero.emote", 71, Category.MISC);
    static final KeyMapping LOCKER = new KeyMapping("key.emero.locker", 86, Category.MISC);
    static final KeyMapping ECONOMY = new KeyMapping("key.emero.economy", 78, Category.MISC);
 
@@ -69,6 +70,7 @@ public class EmeroClient {
       e.register(QUESTS);
       e.register(PASS);
       e.register(LOCKER);
+      e.register(EMOTE);
       e.register(ECONOMY);
    }
 
@@ -81,6 +83,9 @@ public class EmeroClient {
       }
       while (PASS.consumeClick()) {
          requestHub(2);
+      }
+      while (EMOTE.consumeClick()) {
+         ClientPacketDistributor.sendToServer(new Net.Request(String.join("\u001f", "rf_emote", "", "0", "0", "", "index", "0", "", "")), new CustomPacketPayload[0]);
       }
       while (LOCKER.consumeClick()) {
          requestHub(6);

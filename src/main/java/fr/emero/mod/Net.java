@@ -26,6 +26,7 @@ public final class Net {
       r.playToClient(Net.State.TYPE, Net.State.CODEC, ClientHandler::onState);
       r.playToClient(Net.Hud.TYPE, Net.Hud.CODEC, ClientHandler::onHud);
       r.playToClient(Net.Reforge.TYPE, Net.Reforge.CODEC, ClientHandler::onReforge);
+      r.playToClient(Net.Emote.TYPE, Net.Emote.CODEC, ClientHandler::onEmote);
       r.playToClient(Net.Cosmetics.TYPE, Net.Cosmetics.CODEC, ClientHandler::onCosmetics);
    }
 
@@ -101,6 +102,18 @@ public final class Net {
       public static final Type<Net.Cosmetics> TYPE = new Type(Identifier.fromNamespaceAndPath("emero", "cosmetics"));
       public static final StreamCodec<RegistryFriendlyByteBuf, Net.Cosmetics> CODEC = StreamCodec.composite(
          ByteBufCodecs.STRING_UTF8, Net.Cosmetics::data, Net.Cosmetics::new
+      );
+
+      public Type<? extends CustomPacketPayload> type() {
+         return TYPE;
+      }
+   }
+
+   /** Un joueur joue son emote : identifiant du joueur et de l'emote. */
+   public record Emote(String player, String id) implements CustomPacketPayload {
+      public static final Type<Net.Emote> TYPE = new Type(Identifier.fromNamespaceAndPath("emero", "emote"));
+      public static final StreamCodec<RegistryFriendlyByteBuf, Net.Emote> CODEC = StreamCodec.composite(
+         ByteBufCodecs.STRING_UTF8, Net.Emote::player, ByteBufCodecs.STRING_UTF8, Net.Emote::id, Net.Emote::new
       );
 
       public Type<? extends CustomPacketPayload> type() {
