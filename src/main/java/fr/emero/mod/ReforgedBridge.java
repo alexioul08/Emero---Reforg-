@@ -146,8 +146,21 @@ final class ReforgedBridge {
       }
    }
 
+   /** Envoie à tous les joueurs ce que chacun porte, pour que tout le monde voie les cosmétiques 3D des autres. */
+   static void broadcastCosmetics(net.minecraft.server.MinecraftServer server) {
+      if (Service.reforged == null || server == null) return;
+      StringBuilder sb = new StringBuilder();
+      for (ServerPlayer q : server.getPlayerList().getPlayers()) {
+         for (java.util.Map.Entry<Cosmetics.Slot, String> e : Service.reforged.locker.equippedAll(q.getUUID()).entrySet()) {
+            sb.append(q.getUUID()).append('\t').append(e.getKey().name()).append('\t').append(e.getValue()).append('\n');
+         }
+      }
+      PacketDistributor.sendToAllPlayers(new Net.Cosmetics(sb.toString()), new CustomPacketPayload[0]);
+   }
+
    static void onLogin(ServerPlayer p) {
       if (Service.reforged == null) return;
+      broadcastCosmetics(p.level().getServer());
       deliver(p);
       int q = Service.reforged.unclaimedQuests(p.getUUID());
       int t = Service.reforged.unclaimedTiers(p.getUUID());
@@ -222,6 +235,7 @@ final class ReforgedBridge {
       }
 
       if (!o.error() && !open) deliver(p);
+      if (action.startsWith("rf_equip") || action.startsWith("rf_unequip")) broadcastCosmetics(p.level().getServer());
       StringBuilder data = new StringBuilder();
       if (open) data.append(ReforgedView.open((int) Math.max(0, Math.min(6, Service.num(r[1])))));
       if (!o.error()) {

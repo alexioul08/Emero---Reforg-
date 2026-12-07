@@ -26,6 +26,7 @@ public final class Net {
       r.playToClient(Net.State.TYPE, Net.State.CODEC, ClientHandler::onState);
       r.playToClient(Net.Hud.TYPE, Net.Hud.CODEC, ClientHandler::onHud);
       r.playToClient(Net.Reforge.TYPE, Net.Reforge.CODEC, ClientHandler::onReforge);
+      r.playToClient(Net.Cosmetics.TYPE, Net.Cosmetics.CODEC, ClientHandler::onCosmetics);
    }
 
    private static void onRequest(Net.Request req, IPayloadContext ctx) {
@@ -88,6 +89,18 @@ public final class Net {
       public static final Type<Net.Reforge> TYPE = new Type(Identifier.fromNamespaceAndPath("emero", "reforge"));
       public static final StreamCodec<RegistryFriendlyByteBuf, Net.Reforge> CODEC = StreamCodec.composite(
          ByteBufCodecs.BOOL, Net.Reforge::open, ByteBufCodecs.STRING_UTF8, Net.Reforge::data, Net.Reforge::new
+      );
+
+      public Type<? extends CustomPacketPayload> type() {
+         return TYPE;
+      }
+   }
+
+   /** Cosmétiques équipés de tous les joueurs en ligne : lignes « uuid \t EMPLACEMENT \t identifiant ». */
+   public record Cosmetics(String data) implements CustomPacketPayload {
+      public static final Type<Net.Cosmetics> TYPE = new Type(Identifier.fromNamespaceAndPath("emero", "cosmetics"));
+      public static final StreamCodec<RegistryFriendlyByteBuf, Net.Cosmetics> CODEC = StreamCodec.composite(
+         ByteBufCodecs.STRING_UTF8, Net.Cosmetics::data, Net.Cosmetics::new
       );
 
       public Type<? extends CustomPacketPayload> type() {

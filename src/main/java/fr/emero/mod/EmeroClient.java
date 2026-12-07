@@ -32,12 +32,36 @@ public class EmeroClient {
    public EmeroClient(IEventBus modBus) {
       modBus.addListener(this::registerKeys);
       modBus.addListener(this::registerLayers);
+      modBus.addListener(this::registerModelLayers);
+      modBus.addListener(this::addPlayerLayers);
       NeoForge.EVENT_BUS.addListener(this::onTick);
       NeoForge.EVENT_BUS.addListener(this::onScreenInit);
    }
 
    private void registerLayers(RegisterGuiLayersEvent e) {
       e.registerAboveAll(Identifier.fromNamespaceAndPath("emero", "xp_hud"), EmeroHud::render);
+   }
+
+   private void registerModelLayers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions e) {
+      for (String id : CosmeticModels.IDS) {
+         e.registerLayerDefinition(CosmeticModels.loc(id), () -> CosmeticModels.definition(id));
+      }
+   }
+
+   /** Accroche la couche des cosmétiques 3D au rendu des joueurs (addLayer est protégé : accès par réflexion, sans risque de plantage). */
+   @SuppressWarnings({"unchecked", "rawtypes"})
+   private void addPlayerLayers(net.neoforged.neoforge.client.event.EntityRenderersEvent.AddLayers e) {
+      try {
+         java.lang.reflect.Method add = net.minecraft.client.renderer.entity.LivingEntityRenderer.class
+            .getDeclaredMethod("addLayer", net.minecraft.client.renderer.entity.layers.RenderLayer.class);
+         add.setAccessible(true);
+         for (net.minecraft.world.entity.player.PlayerModelType type : e.getSkins()) {
+            net.minecraft.client.renderer.entity.player.AvatarRenderer r = e.getPlayerRenderer(type);
+            if (r != null) add.invoke(r, new CosmeticLayer(r, e.getEntityModels()));
+         }
+      } catch (ReflectiveOperationException | RuntimeException ex) {
+         com.mojang.logging.LogUtils.getLogger().error("[Émero] Cosmétiques 3D désactivés : couche non accrochée", ex);
+      }
    }
 
    private void registerKeys(RegisterKeyMappingsEvent e) {

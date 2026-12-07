@@ -14,6 +14,10 @@ final class ClientHandler {
       ReforgedScreen.receive(state.open(), state.data());
    }
 
+   static void onCosmetics(Net.Cosmetics c, IPayloadContext ctx) {
+      CosmeticStore.receive(c.data());
+   }
+
    static void onState(Net.State state, IPayloadContext ctx) {
       EmeroScreen.receive(state.open(), state.data());
    }
