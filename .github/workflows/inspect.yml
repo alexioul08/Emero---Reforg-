@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - ".github/workflows/inspect.yml"
+      - "inspect.trigger"
   workflow_dispatch:
 
 permissions:
@@ -29,15 +30,10 @@ jobs:
           mkdir -p out
           find "$HOME/.gradle" build .gradle -name '*.jar' 2>/dev/null | grep -i -E 'minecraft|neoforge' > out/jars.txt || true
           CP=$(paste -sd: out/jars.txt)
-          for c in net.minecraft.client.gui.screens.inventory.InventoryScreen \
-                   net.minecraft.client.gui.GuiGraphicsExtractor \
-                   net.minecraft.client.renderer.entity.player.AvatarRenderer \
-                   net.minecraft.client.renderer.entity.player.PlayerRenderer \
-                   net.minecraft.client.player.AbstractClientPlayer \
-                   net.minecraft.client.renderer.entity.layers.CapeLayer \
-                   net.minecraft.client.renderer.entity.state.AvatarRenderState \
-                   net.minecraft.client.renderer.entity.state.PlayerRenderState \
-                   net.minecraft.client.renderer.entity.LivingEntityRenderer; do
+          for c in net.minecraft.server.level.ServerLevel net.minecraft.core.particles.ParticleTypes net.minecraft.core.particles.SimpleParticleType \
+                   net.minecraft.client.renderer.entity.layers.CapeLayer net.minecraft.client.renderer.entity.state.AvatarRenderState \
+                   net.minecraft.client.renderer.entity.layers.RenderLayer net.minecraft.client.model.player.PlayerModel \
+                   net.minecraft.client.renderer.entity.layers.WingsLayer net.minecraft.client.renderer.entity.layers.CustomHeadLayer; do
             echo "=== $c" >> out/javap.txt
             javap -p -cp "$CP" "$c" >> out/javap.txt 2>&1 || true
           done
