@@ -1,4 +1,4 @@
-name: Construire Émero 3.2.0
+name: Construire Émero Reforgé 1.0.0
 
 on:
   push:
@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   build:
-    name: Tests et compilation Émero 3.2.0 (NeoForge)
+    name: Tests et compilation Émero Reforgé 1.0.0 (NeoForge)
     runs-on: ubuntu-latest
     steps:
       - name: Récupérer le projet
@@ -41,10 +41,10 @@ jobs:
           test -n "$JAR"
           jar tf "$JAR" | grep -Fx 'META-INF/neoforge.mods.toml'
 
-      - name: Publier le JAR Émero 3.2.0
+      - name: Publier le JAR Émero Reforgé 1.0.0
         uses: actions/upload-artifact@v4
         with:
-          name: emero-3.2.0-jar
+          name: emero-reforge-1.0.0-jar
           path: build/libs/*.jar
           if-no-files-found: error
           retention-days: 30
