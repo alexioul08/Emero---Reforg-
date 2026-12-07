@@ -30,12 +30,14 @@ jobs:
           mkdir -p out
           find "$HOME/.gradle" build .gradle -name '*.jar' 2>/dev/null | grep -i -E 'minecraft|neoforge' > out/jars.txt || true
           CP=$(paste -sd: out/jars.txt)
-          for c in net.minecraft.server.level.ServerLevel net.minecraft.core.particles.ParticleTypes net.minecraft.core.particles.SimpleParticleType \
-                   net.minecraft.client.renderer.entity.layers.CapeLayer net.minecraft.client.renderer.entity.state.AvatarRenderState \
-                   net.minecraft.client.renderer.entity.layers.RenderLayer net.minecraft.client.model.player.PlayerModel \
-                   net.minecraft.client.renderer.entity.layers.WingsLayer net.minecraft.client.renderer.entity.layers.CustomHeadLayer; do
+          for c in net.neoforged.neoforge.client.event.EntityRenderersEvent\$AddLayers net.neoforged.neoforge.client.event.EntityRenderersEvent\$RegisterLayerDefinitions \
+                   net.minecraft.client.model.geom.builders.CubeListBuilder net.minecraft.client.model.geom.builders.MeshDefinition net.minecraft.client.model.geom.builders.PartDefinition \
+                   net.minecraft.client.model.geom.builders.LayerDefinition net.minecraft.client.model.geom.ModelPart net.minecraft.client.model.geom.ModelLayerLocation \
+                   net.minecraft.client.model.Model net.minecraft.client.model.geom.EntityModelSet net.minecraft.client.renderer.SubmitNodeCollector \
+                   net.minecraft.client.renderer.rendertype.RenderTypes net.minecraft.client.renderer.entity.EntityRenderDispatcher net.minecraft.client.renderer.entity.layers.WingsLayer \
+                   net.minecraft.client.renderer.entity.layers.CustomHeadLayer net.minecraft.client.model.HumanoidModel; do
             echo "=== $c" >> out/javap.txt
-            javap -p -cp "$CP" "$c" >> out/javap.txt 2>&1 || true
+            javap -p -cp "$CP" "$(echo $c | sed 's/\\//')" >> out/javap.txt 2>&1 || true
           done
           echo "=== classes joueur dans les jars" >> out/javap.txt
           for j in $(cat out/jars.txt); do unzip -l "$j" 2>/dev/null | grep -E 'entity/(player|state)/.*(Player|Avatar)[A-Za-z]*\.class|layers/.*(Cape|Elytra|Wings|Custom|Head|Hat)[A-Za-z]*\.class' | sed "s|^|$(basename $j): |" >> out/javap.txt; done
