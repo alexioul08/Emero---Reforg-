@@ -1,0 +1,23 @@
+EMERO 3.2.0 — RAPPORT DE VALIDATION
+===================================
+
+Moteur économique indépendant
+------------------------------
+Compilation locale avec javac 21 : OK
+Exécution de emero.EconomyTests : 56 réussis, 0 échec.
+
+Validation des sources client/serveur
+-------------------------------------
+javac -proc:none -XDshould-stop.at=PARSE a été exécuté sur les classes
+EmeroScreen, EmeroHud, Snap et Service. Aucune erreur de syntaxe n'a été
+signalée. L'attribution et la compilation complètes de ces classes ne sont
+pas possibles ici car les bibliothèques Minecraft/NeoForge ne sont pas
+présentes dans le classpath local.
+
+Validation finale encore requise
+---------------------------------
+- Compiler le projet complet avec JDK 25 et NeoForge 26.3.0.98 :
+  ./gradlew --no-daemon coreTests jar
+- Lancer un client et un serveur Minecraft 26.3 réels.
+- Tester les échanges client/serveur, les formulaires, la navigation,
+  les souscriptions d'assurance, les opérations des entreprises et les HUD.

@@ -1,0 +1,50 @@
+name: Construire Émero 3.2.0
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "gradle/**"
+      - "*.gradle"
+      - "gradle.properties"
+      - ".github/workflows/build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Tests et compilation Émero 3.2.0 (NeoForge)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le projet
+        uses: actions/checkout@v4
+
+      - name: Installer Java 25
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: gradle
+          cache-dependency-path: "**/*.gradle*"
+
+      - name: Exécuter les tests et produire le JAR
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon coreTests jar
+
+      - name: Vérifier le descripteur NeoForge dans le JAR
+        run: |
+          JAR="$(find build/libs -maxdepth 1 -name '*.jar' -print -quit)"
+          test -n "$JAR"
+          jar tf "$JAR" | grep -Fx 'META-INF/neoforge.mods.toml'
+
+      - name: Publier le JAR Émero 3.2.0
+        uses: actions/upload-artifact@v4
+        with:
+          name: emero-3.2.0-jar
+          path: build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 30

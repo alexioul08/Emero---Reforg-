@@ -1,0 +1,243 @@
+package fr.emero.mod;
+
+import emero.Money;
+import emero.Reforged;
+import emero.ReforgedActions;
+import emero.ReforgedView;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.time.temporal.WeekFields;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import emero.Cosmetics;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+/**
+ * Raccordement serveur entre Minecraft et le moteur Reforgé : suivi des activités, rotation des quêtes
+ * (avec expiration et nettoyage), rotation de saison, notifications et requêtes de l'interface.
+ * Le serveur reste l'unique autorité : le client ne fait que demander, tout est revalidé par {@link ReforgedActions}.
+ */
+final class ReforgedBridge {
+   private static final ZoneId ZONE = ZoneId.systemDefault();
+   private static final Set<String> ACTIVE_ROTATION = new HashSet<>();
+   private static final List<Template> DAILY = List.of(
+      new Template("mine", "Veines prometteuses", Reforged.Activity.MINE, "minecraft:coal_ore", 12, 45, 25),
+      new Template("craft", "Atelier actif", Reforged.Activity.CRAFT, "*", 8, 50, 25),
+      new Template("kill", "Chasse aux monstres", Reforged.Activity.KILL, "*", 8, 55, 30),
+      new Template("farm", "Récolte du jour", Reforged.Activity.FARM, "*", 12, 40, 20),
+      new Template("fish", "Au fil de l'eau", Reforged.Activity.FISH, "*", 5, 45, 25),
+      new Template("explore", "Curiosité naturelle", Reforged.Activity.EXPLORE, "*", 1, 50, 30)
+   );
+   private static final List<Template> WEEKLY = List.of(
+      new Template("mine", "Grand chantier minier", Reforged.Activity.MINE, "*", 128, 180, 120),
+      new Template("craft", "Production hebdomadaire", Reforged.Activity.CRAFT, "*", 64, 170, 110),
+      new Template("kill", "Nettoyage de zone", Reforged.Activity.KILL, "*", 50, 190, 130),
+      new Template("farm", "Réserves agricoles", Reforged.Activity.FARM, "*", 96, 160, 100),
+      new Template("fish", "Pêcheur confirmé", Reforged.Activity.FISH, "*", 32, 160, 100)
+   );
+
+   private record Template(String key, String title, Reforged.Activity activity, String target,
+                           long required, long emeralds, long xp) { }
+
+   private ReforgedBridge() { }
+
+   // ───────────────────────── Rotation ─────────────────────────
+   static void initialize(long now) {
+      rotate(now);
+   }
+
+   /** Appelé chaque minute : rotation quotidienne/hebdomadaire, élagage et changement de saison. */
+   static void tick(MinecraftServer server, long now) {
+      if (Service.reforged == null) return;
+      String before = Service.reforged.season().id();
+      rotate(now);
+      Reforged.Season s = Service.reforged.season();
+      if (!s.id().equals(before)) {
+         server.getPlayerList().broadcastSystemMessage(Component.literal("§6[Émero] Nouvelle saison : §f" + s.name()
+            + "§6 ! Le Pass repart de zéro, vos cosmétiques sont conservés. Ouvrez le hub (touche K)."), false);
+         Service.save();
+      }
+   }
+
+   private static void rotate(long now) {
+      Reforged r = Service.reforged;
+      if (r == null) return;
+      r.seedDefaults();
+      r.rollover(now);
+      LocalDate today = Instant.ofEpochMilli(now).atZone(ZONE).toLocalDate();
+      long dayEnd = today.plusDays(1).atStartOfDay(ZONE).toInstant().toEpochMilli();
+      ACTIVE_ROTATION.clear();
+      int offset = Math.floorMod(today.toEpochDay(), DAILY.size());
+      for (int i = 0; i < 3; i++) {
+         Template t = DAILY.get((offset + i) % DAILY.size());
+         String id = "daily-" + today + "-" + t.key();
+         ACTIVE_ROTATION.add(id);
+         add(r, id, t, Reforged.Category.DAILY, dayEnd);
+      }
+
+      WeekFields wf = WeekFields.of(Locale.ROOT);
+      int week = today.get(wf.weekOfWeekBasedYear());
+      int year = today.get(wf.weekBasedYear());
+      long weekEnd = today.plusWeeks(1).with(wf.dayOfWeek(), 1).atStartOfDay(ZONE).toInstant().toEpochMilli();
+      int weeklyOffset = Math.floorMod(year * 53 + week, WEEKLY.size());
+      for (int i = 0; i < 3; i++) {
+         Template t = WEEKLY.get((weeklyOffset + i) % WEEKLY.size());
+         String id = "weekly-" + year + "-" + week + "-" + t.key();
+         ACTIVE_ROTATION.add(id);
+         add(r, id, t, Reforged.Category.WEEKLY, weekEnd);
+      }
+      r.pruneRotation(ACTIVE_ROTATION);
+   }
+
+   private static void add(Reforged r, String id, Template t, Reforged.Category category, long expiresAt) {
+      if (r.quest(id) != null) return;
+      r.addQuest(new Reforged.Quest(id, t.title(), category, t.activity(), t.target(), t.required(), t.emeralds(), t.xp(), false,
+         null, null, expiresAt, ""));
+   }
+
+   // ───────────────────────── Activités ─────────────────────────
+   static void record(ServerPlayer player, Reforged.Activity activity, String target, long amount) {
+      if (Service.reforged == null || player.isCreative() || player.isSpectator() || amount <= 0) return;
+      long now = System.currentTimeMillis();
+      List<Reforged.Quest> completed = Service.reforged.record(player.getUUID(), activity, target, amount, now, ACTIVE_ROTATION);
+      for (Reforged.Quest q : completed) {
+         player.sendSystemMessage(Component.literal("§a[Émero] Objectif terminé : §f" + q.title() + "§a. Récompense à récupérer dans le journal des quêtes (touche K, ou J pour les quêtes, V pour le casier)."));
+         send(player, false, ReforgedView.note("QUEST", q.title(), "+" + Money.number(q.emeraldReward()) + " Ɇ · +" + q.seasonXp() + " XP saison"));
+         player.level().playSound(null, player.blockPosition(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.7F, 1.2F);
+      }
+   }
+
+   static void onLogin(ServerPlayer p) {
+      if (Service.reforged == null) return;
+      deliver(p);
+      int q = Service.reforged.unclaimedQuests(p.getUUID());
+      int t = Service.reforged.unclaimedTiers(p.getUUID());
+      if (q + t > 0) {
+         p.sendSystemMessage(Component.literal("§6[Émero] Récompenses en attente : §f" + q + " quête(s), " + t + " palier(s) du Pass §6— touche K."));
+      }
+   }
+
+   /**
+    * Remet les objets vanilla gagnés dans le Pass. Les objets sont sauvegardés « en attente » avant la remise
+    * (voir handleRequest), et ceux dont l'identifiant est inconnu sont remis en attente plutôt que perdus.
+    */
+   static void deliver(ServerPlayer p) {
+      if (Service.reforged == null) return;
+      java.util.List<Cosmetics.Grant> grants;
+      synchronized (Service.class) {
+         grants = Service.reforged.locker.drain(p.getUUID());
+      }
+      if (grants.isEmpty()) return;
+      for (Cosmetics.Grant g : grants) {
+         boolean ok = false;
+         try {
+            Identifier id = Identifier.parse(g.itemId());
+            if (BuiltInRegistries.ITEM.containsKey(id)) {
+               Inv.give(p, BuiltInRegistries.ITEM.getValue(id), g.count());
+               ok = true;
+               p.sendSystemMessage(Component.literal("§a[Émero] Récompense du Pass : §f" + g.count() + " × " + g.itemId().replace("minecraft:", "").replace('_', ' ')));
+            }
+         } catch (RuntimeException ignored) {
+            // identifiant invalide : l'objet est remis en attente ci-dessous
+         }
+         if (!ok) {
+            synchronized (Service.class) {
+               Service.reforged.locker.restore(p.getUUID(), g);
+            }
+         }
+      }
+      synchronized (Service.class) {
+         Service.save();
+      }
+   }
+
+   // ───────────────────────── Interface ─────────────────────────
+   private static void send(ServerPlayer p, boolean open, String data) {
+      PacketDistributor.sendToPlayer(p, new Net.Reforge(open, data), new CustomPacketPayload[0]);
+   }
+
+   static void openHub(ServerPlayer p, int tab) {
+      if (Service.reforged == null || Service.eco == null) return;
+      deliver(p);
+      send(p, true, ReforgedView.open(tab) + snapshot(p, ""));
+   }
+
+   private static String snapshot(ServerPlayer p, String msg) {
+      return ReforgedView.build(Service.reforged, Service.eco, p.getUUID(), System.currentTimeMillis(), msg, Service.isAdmin(p), ACTIVE_ROTATION);
+   }
+
+   /** Requête de l'interface (champs : action, s, a, b, …). Ne fait confiance à rien venant du client. */
+   static void handleRequest(ServerPlayer p, String[] r) {
+      if (Service.reforged == null || Service.eco == null) return;
+      long now = System.currentTimeMillis();
+      String action = r[0];
+      boolean open = action.equals("rf_open");
+      ReforgedActions.Outcome o;
+      synchronized (Service.class) {
+         o = ReforgedActions.handle(Service.reforged, Service.eco, p.getUUID(), p.getName().getString(), Service.isAdmin(p),
+            action, r[1], Service.num(r[2]), Service.num(r[3]), now);
+         if (!o.error() && !open && !action.equals("rf_refresh")) {
+            if (action.equals("rf_a_season")) rotate(now);
+            Service.save();
+         }
+      }
+
+      if (!o.error() && !open) deliver(p);
+      StringBuilder data = new StringBuilder();
+      if (open) data.append(ReforgedView.open((int) Math.max(0, Math.min(6, Service.num(r[1])))));
+      if (!o.error()) {
+         if (!o.celebrate().isEmpty()) data.append(ReforgedView.celebrate(o.celebrate(), o.emeralds(), o.newLevel()));
+         if (o.emeralds() > 0) data.append(ReforgedView.note("EMERALDS", "+" + Money.number(o.emeralds()) + " Ɇ", "Versés sur votre compte"));
+         if (o.levelUp()) {
+            int tiers = Service.reforged.unclaimedTiers(p.getUUID());
+            data.append(ReforgedView.note("LEVEL", "Niveau de saison " + o.newLevel(), tiers > 0 ? tiers + " palier(s) à récupérer" : "Continuez comme ça"));
+            p.sendSystemMessage(Component.literal("§6[Émero] Niveau de saison " + o.newLevel() + " atteint !"));
+            p.level().playSound(null, p.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 0.8F, 1.0F);
+         }
+      }
+      data.append(snapshot(p, o.message()));
+      send(p, open, data.toString());
+   }
+
+   // ───────────────────────── Commandes texte (conservées) ─────────────────────────
+   static void list(ServerPlayer player) {
+      if (Service.reforged == null) return;
+      Reforged.PlayerProgress progress = Service.reforged.player(player.getUUID());
+      Reforged.Season season = Service.reforged.season();
+      player.sendSystemMessage(Component.literal("§6Émero — " + season.name() + " · Pass gratuit"));
+      player.sendSystemMessage(Component.literal("Niveau " + progress.level(season.xpPerLevel(), season.levels()) + "/" + season.levels()
+         + " · " + progress.seasonXp + " XP saisonniers"));
+      for (Reforged.Quest q : Service.reforged.quests()) {
+         boolean pending = progress.completed.contains(q.id()) && !progress.claimed.contains(q.id());
+         if (q.category() == Reforged.Category.DAILY || q.category() == Reforged.Category.WEEKLY) {
+            if (!ACTIVE_ROTATION.contains(q.id()) && !pending) continue;
+         }
+         long value = q.category() == Reforged.Category.COMMUNITY ? Service.reforged.communityProgress(q.id()) : progress.progress.getOrDefault(q.id(), 0L);
+         String state = progress.claimed.contains(q.id()) ? "§7Récupérée" : pending ? "§aÀ récupérer" : "§eEn cours";
+         player.sendSystemMessage(Component.literal(state + " §f" + q.title() + " §7(" + value + "/" + q.required() + ") §6· " + Money.number(q.emeraldReward()) + " Ɇ §8[" + q.id() + "]"));
+      }
+      player.sendSystemMessage(Component.literal("§7Commande : /emero quetes recuperer <identifiant> · ou touche K pour l'interface."));
+   }
+
+   static boolean claim(ServerPlayer player, String questId) {
+      if (Service.reforged == null || Service.eco == null) return false;
+      Reforged.ClaimResult c;
+      synchronized (Service.class) {
+         c = Service.reforged.claimQuest(player.getUUID(), questId, System.currentTimeMillis(), Service.eco);
+         if (c.ok()) Service.save();
+      }
+      if (c.ok()) player.sendSystemMessage(Component.literal("§a[Émero] Récompense récupérée : " + questId));
+      return c.ok();
+   }
+}

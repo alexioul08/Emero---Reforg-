@@ -1,0 +1,25 @@
+EMERO 3.1.0 — RAPPORT DE VALIDATION
+===================================
+
+Moteur économique indépendant
+------------------------------
+Compilation locale :
+  javac -encoding UTF-8 -d .core-classes src/main/java/emero/*.java src/test/java/emero/EconomyTests.java
+Exécution :
+  java -cp .core-classes emero.EconomyTests
+Résultat mesuré : 56 tests réussis, 0 échec.
+
+Nouveaux scénarios :
+- Création d'entreprise et frais d'enregistrement ;
+- apports et retraits de trésorerie avec invariant monétaire ;
+- ouverture du capital, investissements et dividendes proratisés ;
+- embauche, arriérés de salaires, règlement au prochain apport et licenciement ;
+- ventes au marché créditées à la trésorerie sociale ;
+- sauvegarde/restauration des sociétés, actionnaires et salariés ;
+- migration et persistance des niveaux d'assurance ;
+- primes périodiques et remboursement premium.
+
+Validation NeoForge
+-------------------
+La compilation complète du mod doit être effectuée sous JDK 25 avec NeoForge 26.3.0.98 par GitHub Actions.
+Un lancement client/serveur réel reste requis pour valider l'expérience en jeu et l'interface.

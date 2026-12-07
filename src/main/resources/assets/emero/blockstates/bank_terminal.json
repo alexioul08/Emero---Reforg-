@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "emero:block/bank_terminal"
+    },
+    "facing=east": {
+      "model": "emero:block/bank_terminal",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "emero:block/bank_terminal",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "emero:block/bank_terminal",
+      "y": 270
+    }
+  }
+}

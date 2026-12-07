@@ -1,0 +1,27 @@
+EMERO 3.0.0 — RAPPORT DE VALIDATION
+===================================
+
+Moteur économique indépendant
+------------------------------
+Compilation locale :
+  javac -encoding UTF-8 -d .core-classes src/main/java/emero/*.java src/test/java/emero/EconomyTests.java
+Exécution :
+  java -cp .core-classes emero.EconomyTests
+Résultat : 44 tests réussis, 0 échec.
+
+Configuration NeoForge
+----------------------
+ConfigIO.java compilé séparément contre les classes du moteur : OK.
+Migration de configuration v6 -> v7 vérifiée par un test temporaire : OK.
+API NeoForge 26.3 BlockDropsEvent.getDrops() contrôlée dans la source officielle : List<ItemEntity>.
+
+Limite de validation
+--------------------
+Le build complet NeoForge n'a pas pu être exécuté dans cet environnement :
+le projet cible Java 25 et NeoForge 26.3, tandis que l'environnement local
+dispose de Java 21. Le wrapper Gradle ne peut pas télécharger sa distribution
+car l'accès réseau est indisponible. Aucun JAR 3.0.0 compilé n'est donc fourni.
+
+Le workflow GitHub Actions .github/workflows/build.yml est configuré pour
+exécuter `./gradlew --no-daemon coreTests build` avec Temurin JDK 25 et
+publier le JAR lorsque le build complet réussit.

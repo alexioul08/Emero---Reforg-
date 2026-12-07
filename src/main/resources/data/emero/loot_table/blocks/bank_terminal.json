@@ -1,0 +1,1 @@
+{"type":"minecraft:block","pools":[{"rolls":1,"bonus_rolls":0,"entries":[{"type":"minecraft:item","name":"emero:bank_terminal"}],"conditions":[{"condition":"minecraft:survives_explosion"}]}],"random_sequence":"emero:blocks/bank_terminal"}
