@@ -23,6 +23,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -1107,6 +1108,8 @@ public class ReforgedScreen extends Screen {
       "minecraft:bundle", "minecraft:diamond_chestplate", "minecraft:player_head", "minecraft:painting"};
    private static final String[] RARITY = {"Commun", "Rare", "Épique", "Légendaire"};
    private int lSlot;
+   /** Vue du casier : true = vrai skin du joueur, false = personnage en blocs avec la tenue (aperçu des cosmétiques). */
+   private boolean lSkin = true;
    private int lScroll;
 
    private int casierRows() {
@@ -1130,6 +1133,7 @@ public class ReforgedScreen extends Screen {
          int k = i;
          this.btn(SLOT_SHORT[i], 3, rx + i * tw, this.cy, tw - 3, 20, () -> { this.lSlot = k; this.lScroll = 0; this.rebuild(); }).selected(() -> this.lSlot == k);
       }
+      this.btn(() -> this.lSkin ? "Vue : mon skin" : "Vue : tenue (blocs)", 1, this.cx + this.stageW() - 98, this.cy + 4, 92, 14, () -> { this.lSkin = !this.lSkin; this.rebuild(); });
       Cosmetics.Slot slot = Cosmetics.Slot.values()[this.lSlot];
       List<Cosmetics.Item> items = Cosmetics.inSlot(slot);
       int rows = this.casierRows();
@@ -1190,7 +1194,13 @@ public class ReforgedScreen extends Screen {
       }
       Fx.gradH(g, mid - 22 - u * 4, feet + 1, 44 + u * 8, 3, Fx.a(ac, 0.0), Fx.a(ac, 0.8));
       Fx.gradH(g, mid, feet + 1, 22 + u * 4, 3, Fx.a(ac, 0.8), Fx.a(ac, 0.0));
-      this.drawAvatar(g, mid, feet, u, look, now);
+      if (this.lSkin && Minecraft.getInstance().player != null) {
+         // Vrai personnage du joueur (skin compris), dessiné par la fonction vanilla de l'inventaire.
+         int bx1 = this.cx + 6, by1 = this.cy + 22, bx2 = this.cx + sw - 6, by2 = feet + 4;
+         InventoryScreen.extractEntityInInventoryFollowsMouse(g, bx1, by1, bx2, by2, Math.max(16, (int)((by2 - by1) * 0.42)), 0.0625F, (float)mx, (float)my, Minecraft.getInstance().player);
+      } else {
+         this.drawAvatar(g, mid, feet, u, look, now);
+      }
       String plateText = this.m.titleName.isEmpty() ? "Aventurier" : this.m.titleName;
       Cosmetics.Item fr = Cosmetics.byId(look.getOrDefault("FRAME", ""));
       int pw = Math.min(sw - 16, this.font.width(plateText) + 24);
@@ -1199,8 +1209,8 @@ public class ReforgedScreen extends Screen {
       Fx.round(g, mid - pw / 2 + 1, feet + 8, pw - 2, 13, 5, 0xFF0B121C);
       this.tc(g, this.fit(plateText, pw - 12), mid - pw / 2, pw, feet + 11, fr != null ? Fx.lighten(fr.color(), 0.3) : TEXT);
       if (fr != null && anim) Fx.sheen(g, mid - pw / 2, feet + 7, pw, 15, now, 2200.0, 0.9);
-      this.t(g, preview != null ? "APERÇU : " + Cosmetics.byId(preview).name() : "Votre tenue", this.cx + 8, this.cy + 7, preview != null ? GOLD : MUTED);
-      this.t(g, "Silhouette stylisée", this.cx + 8, this.cy + stH - 11, DIM);
+      this.t(g, this.fit(preview != null ? "APERÇU : " + Cosmetics.byId(preview).name() : "Votre tenue", sw - 110), this.cx + 8, this.cy + 7, preview != null ? GOLD : MUTED);
+      this.t(g, this.lSkin ? "Votre skin · cosmétiques bientôt visibles" : "Silhouette stylisée", this.cx + 8, this.cy + stH - 11, DIM);
 
       // Liste des cosmétiques de l'emplacement.
       int y = this.cy + 28;
