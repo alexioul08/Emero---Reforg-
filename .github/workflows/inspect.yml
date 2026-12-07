@@ -1,0 +1,55 @@
+name: Inspecter l'API Minecraft (diagnostic)
+
+on:
+  push:
+    paths:
+      - ".github/workflows/inspect.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: gradle
+          cache-dependency-path: "**/*.gradle*"
+      - name: Préparer Minecraft
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon compileJava
+      - name: Lire les signatures
+        run: |
+          mkdir -p out
+          find "$HOME/.gradle" build .gradle -name '*.jar' 2>/dev/null | grep -i -E 'minecraft|neoforge' > out/jars.txt || true
+          CP=$(paste -sd: out/jars.txt)
+          for c in net.minecraft.client.gui.screens.inventory.InventoryScreen \
+                   net.minecraft.client.gui.GuiGraphicsExtractor \
+                   net.minecraft.client.renderer.entity.player.AvatarRenderer \
+                   net.minecraft.client.renderer.entity.player.PlayerRenderer \
+                   net.minecraft.client.player.AbstractClientPlayer \
+                   net.minecraft.client.renderer.entity.layers.CapeLayer \
+                   net.minecraft.client.renderer.entity.state.AvatarRenderState \
+                   net.minecraft.client.renderer.entity.state.PlayerRenderState \
+                   net.minecraft.client.renderer.entity.LivingEntityRenderer; do
+            echo "=== $c" >> out/javap.txt
+            javap -p -cp "$CP" "$c" >> out/javap.txt 2>&1 || true
+          done
+          echo "=== classes joueur dans les jars" >> out/javap.txt
+          for j in $(cat out/jars.txt); do unzip -l "$j" 2>/dev/null | grep -E 'entity/(player|state)/.*(Player|Avatar)[A-Za-z]*\.class|layers/.*(Cape|Elytra|Wings|Custom|Head|Hat)[A-Za-z]*\.class' | sed "s|^|$(basename $j): |" >> out/javap.txt; done
+      - name: Publier le résultat sur la branche inspect-output
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git checkout --orphan inspect-output
+          git rm -rf . >/dev/null 2>&1 || true
+          cp out/javap.txt out/jars.txt .
+          git add javap.txt jars.txt
+          git commit -m "Signatures Minecraft"
+          git push -f origin inspect-output
