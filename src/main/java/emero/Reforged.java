@@ -440,6 +440,8 @@ public final class Reforged {
         locker.equip(playerId, it.slot(), id);
     }
 
+    public synchronized boolean owns(UUID playerId, String id) { return player(playerId).owned.contains(id); }
+
     public synchronized void unequipSlot(UUID playerId, String slot) {
         try { locker.unequip(playerId, Cosmetics.Slot.valueOf(slot)); }
         catch (IllegalArgumentException e) { throw new EmeroException("Emplacement inconnu."); }

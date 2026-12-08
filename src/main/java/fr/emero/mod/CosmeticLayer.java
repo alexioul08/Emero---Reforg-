@@ -80,8 +80,12 @@ final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
             }
          }
       }
-      String emote = strip(CosmeticStore.activeEmote(u, mc.level.getGameTime()));
-      if (emote != null) draw(emote, pm.head, pose, out, light, state);
+      CosmeticStore.Play play = CosmeticStore.emote(u);
+      if (play != null) {
+         float el = state.ageInTicks - play.start();
+         if (el > play.dur() || state.walkAnimationSpeed > 0.2F || state.isCrouching) CosmeticStore.stopEmote(u);
+         else if (el >= 0.0F) draw(strip(play.id()), pm.head, pose, out, light, state);
+      }
    }
 
    /** Modèle d'un cosmétique, avec sa petite personnalité (balancement de cape, battement d'ailes, lanterne). */

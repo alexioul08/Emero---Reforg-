@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.api.distmarker.Dist;
+import net.minecraft.client.Minecraft;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
@@ -58,10 +59,27 @@ public class EmeroClient {
          add.setAccessible(true);
          for (net.minecraft.world.entity.player.PlayerModelType type : e.getSkins()) {
             net.minecraft.client.renderer.entity.player.AvatarRenderer r = e.getPlayerRenderer(type);
-            if (r != null) add.invoke(r, new CosmeticLayer(r, e.getEntityModels()));
+            if (r == null) continue;
+            swapModel(r);
+            add.invoke(r, new CosmeticLayer(r, e.getEntityModels()));
          }
       } catch (ReflectiveOperationException | RuntimeException ex) {
          com.mojang.logging.LogUtils.getLogger().error("[Émero] Cosmétiques 3D désactivés : couche non accrochée", ex);
+      }
+   }
+
+   /** Remplace le modèle du joueur par une version qui sait jouer les emotes (même squelette, même texture). */
+   @SuppressWarnings("rawtypes")
+   private static void swapModel(net.minecraft.client.renderer.entity.player.AvatarRenderer r) {
+      try {
+         java.lang.reflect.Field mf = net.minecraft.client.renderer.entity.LivingEntityRenderer.class.getDeclaredField("model");
+         mf.setAccessible(true);
+         net.minecraft.client.model.player.PlayerModel old = (net.minecraft.client.model.player.PlayerModel) mf.get(r);
+         java.lang.reflect.Field sf = net.minecraft.client.model.player.PlayerModel.class.getDeclaredField("slim");
+         sf.setAccessible(true);
+         mf.set(r, new EmotePlayerModel(old.root(), sf.getBoolean(old)));
+      } catch (ReflectiveOperationException | RuntimeException ex) {
+         com.mojang.logging.LogUtils.getLogger().error("[Émero] Emotes animées désactivées : modèle du joueur non remplacé", ex);
       }
    }
 
@@ -85,7 +103,7 @@ public class EmeroClient {
          requestHub(2);
       }
       while (EMOTE.consumeClick()) {
-         ClientPacketDistributor.sendToServer(new Net.Request(String.join("\u001f", "rf_emote", "", "0", "0", "", "index", "0", "", "")), new CustomPacketPayload[0]);
+         if (Minecraft.getInstance().screen == null && Minecraft.getInstance().player != null) Minecraft.getInstance().setScreen(new EmoteScreen());
       }
       while (LOCKER.consumeClick()) {
          requestHub(6);

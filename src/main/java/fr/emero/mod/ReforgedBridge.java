@@ -222,14 +222,25 @@ final class ReforgedBridge {
    private static final java.util.Map<java.util.UUID, Long> EMOTE_CD = new java.util.concurrent.ConcurrentHashMap<>();
 
    /** Joue l'emote équipée : visible par tous, avec quelques particules. Pause de 3 s entre deux emotes. */
-   static void emote(ServerPlayer p) {
+   static void emote(ServerPlayer p, String wanted) {
       if (Service.reforged == null) return;
+      if (wanted.equals("stop")) {
+         PacketDistributor.sendToAllPlayers(new Net.Emote(p.getUUID().toString(), ""), new CustomPacketPayload[0]);
+         return;
+      }
       long now = System.currentTimeMillis();
       Long last = EMOTE_CD.get(p.getUUID());
-      if (last != null && now - last < 3000L) return;
-      String id = Service.reforged.locker.equipped(p.getUUID(), Cosmetics.Slot.EMOTE);
+      if (last != null && now - last < 2000L) return;
+      String id = wanted;
+      if (id.isEmpty()) id = Service.reforged.locker.equipped(p.getUUID(), Cosmetics.Slot.EMOTE);
       if (id == null) {
-         p.sendSystemMessage(Component.literal("§6[Émero] Aucune emote équipée — ouvrez le casier (touche V)."));
+         p.sendSystemMessage(Component.literal("§6[Émero] Aucune emote équipée — touche G pour en choisir une."));
+         return;
+      }
+      Cosmetics.Item it = Cosmetics.byId(id);
+      if (it == null || it.slot() != Cosmetics.Slot.EMOTE) return;
+      if (!Service.reforged.owns(p.getUUID(), id)) {
+         p.sendSystemMessage(Component.literal("§6[Émero] Emote « " + it.name() + " » non débloquée : niveau " + it.level() + " du Pass."));
          return;
       }
       EMOTE_CD.put(p.getUUID(), now);
@@ -246,7 +257,7 @@ final class ReforgedBridge {
 
    static void handleRequest(ServerPlayer p, String[] r) {
       if (r[0].equals("rf_emote")) {
-         emote(p);
+         emote(p, r[1]);
          return;
       }
       if (Service.reforged == null || Service.eco == null) return;

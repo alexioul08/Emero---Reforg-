@@ -32,21 +32,30 @@ final class CosmeticStore {
       return m == null ? null : m.get(slot);
    }
 
-   private static final Map<UUID, Object[]> EMOTES = new java.util.concurrent.ConcurrentHashMap<>();
-
-   /** Une emote démarre : elle reste visible 4 secondes (80 ticks). */
-   static void playEmote(UUID player, String id, long gameTick) {
-      EMOTES.put(player, new Object[]{id, gameTick + 80L});
+   /** Une emote en cours : identifiant, âge (en ticks) du joueur au départ, durée. */
+   record Play(String id, float start, int dur) {
    }
 
-   static String activeEmote(UUID player, long gameTick) {
-      Object[] e = EMOTES.get(player);
-      if (e == null) return null;
-      if (gameTick > (Long) e[1]) {
-         EMOTES.remove(player);
-         return null;
-      }
-      return (String) e[0];
+   private static final Map<UUID, Play> EMOTES = new java.util.concurrent.ConcurrentHashMap<>();
+
+   static int duration(String id) {
+      return switch (id) {
+         case "cos:emote-wave" -> 70;
+         case "cos:emote-cheer" -> 80;
+         default -> 200;
+      };
+   }
+
+   static void playEmote(UUID player, String id, float startAge) {
+      EMOTES.put(player, new Play(id, startAge, duration(id)));
+   }
+
+   static void stopEmote(UUID player) {
+      EMOTES.remove(player);
+   }
+
+   static Play emote(UUID player) {
+      return EMOTES.get(player);
    }
 
    static void clear() {
