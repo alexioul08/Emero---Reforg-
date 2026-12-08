@@ -103,7 +103,7 @@ public class EmeroClient {
          requestHub(2);
       }
       while (EMOTE.consumeClick()) {
-         if (Minecraft.getInstance().screen == null && Minecraft.getInstance().player != null) Minecraft.getInstance().setScreen(new EmoteScreen());
+         if (Minecraft.getInstance().player != null) Minecraft.getInstance().gui.setScreen(new EmoteScreen());
       }
       while (LOCKER.consumeClick()) {
          requestHub(6);
