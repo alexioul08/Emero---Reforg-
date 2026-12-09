@@ -30,15 +30,15 @@ jobs:
           mkdir -p out
           find "$HOME/.gradle" build .gradle -name '*.jar' 2>/dev/null | grep -i -E 'minecraft|neoforge' > out/jars.txt || true
           CP=$(paste -sd: out/jars.txt)
-          for c in net.minecraft.client.renderer.OrderedSubmitNodeCollector net.minecraft.client.model.geom.PartPose net.minecraft.client.model.geom.builders.MeshDefinition \
-                   net.minecraft.client.renderer.entity.state.HumanoidRenderState net.minecraft.client.renderer.entity.state.LivingEntityRenderState net.minecraft.client.renderer.entity.state.EntityRenderState \
-                   net.minecraft.client.renderer.entity.LivingEntityRenderer net.minecraft.client.renderer.entity.RenderLayerParent net.minecraft.client.renderer.entity.layers.CustomHeadLayer \
-                   net.minecraft.client.renderer.entity.layers.WingsLayer net.minecraft.client.model.geom.builders.CubeDeformation net.minecraft.client.renderer.rendertype.RenderType; do
+          for c in 'net.minecraft.world.item.Item$Properties' net.minecraft.world.item.Item net.minecraft.world.item.equipment.ArmorMaterial net.minecraft.world.item.equipment.ArmorType \
+                   net.minecraft.world.item.equipment.EquipmentAssets net.minecraft.world.item.component.Equippable net.minecraft.world.item.ToolMaterial \
+                   net.minecraft.world.item.CreativeModeTab 'net.minecraft.world.item.CreativeModeTab$Builder' 'net.minecraft.world.item.CreativeModeTab$Output' \
+                   net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent 'net.neoforged.neoforge.registries.DeferredRegister$Items' \
+                   net.minecraft.world.InteractionResult net.minecraft.world.entity.LivingEntity net.minecraft.world.item.ItemUseAnimation \
+                   net.minecraft.core.registries.Registries net.minecraft.world.item.equipment.EquipmentAsset net.minecraft.tags.ItemTags net.minecraft.world.item.Items; do
             echo "=== $c" >> out/javap.txt
             javap -p -cp "$CP" "$c" >> out/javap.txt 2>&1 || true
           done
-          echo "=== classes joueur dans les jars" >> out/javap.txt
-          for j in $(cat out/jars.txt); do unzip -l "$j" 2>/dev/null | grep -E 'entity/(player|state)/.*(Player|Avatar)[A-Za-z]*\.class|layers/.*(Cape|Elytra|Wings|Custom|Head|Hat)[A-Za-z]*\.class' | sed "s|^|$(basename $j): |" >> out/javap.txt; done
       - name: Publier le résultat sur la branche inspect-output
         run: |
           git config user.name "github-actions"
