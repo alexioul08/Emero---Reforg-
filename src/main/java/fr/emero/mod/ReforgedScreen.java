@@ -2,6 +2,7 @@ package fr.emero.mod;
 
 import emero.Cosmetics;
 import emero.Levels;
+import emero.Locker;
 import emero.Money;
 import emero.Reforged;
 import emero.ReforgedView;
@@ -43,7 +44,7 @@ import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 public class ReforgedScreen extends Screen {
    private static ReforgedScreen current;
 
-   private static final String[] NAV = {"Menu", "Quêtes", "Pass", "Profil", "Économie", "Admin", "Casier"};
+   private static final String[] NAV = {"Accueil", "Quêtes", "Pass", "Profil", "Économie", "Admin", "Casier"};
    private static final String[] TITLES = {"Accueil", "Quêtes", "Pass de saison", "Profil", "Économie", "Administration", "Casier de cosmétiques"};
    private static final String[] QCATS = {"Quotidiennes", "Hebdomadaires", "Spéciales", "Scénarisées", "Communautaires"};
    private static final Reforged.Category[] QCAT_ENUM = {Reforged.Category.DAILY, Reforged.Category.WEEKLY, Reforged.Category.SPECIAL, Reforged.Category.STORY, Reforged.Category.COMMUNITY};
@@ -243,10 +244,10 @@ public class ReforgedScreen extends Screen {
       if (this.H < 340) this.H = Math.max(220, this.height - 8);
       this.px = (this.width - this.W) / 2;
       this.py = (this.height - this.H) / 2;
-      this.cx = this.px + 14;
-      this.cy = this.py + 86;
-      this.cw = this.W - 28;
-      this.ch = this.H - 86 - 30;
+      this.cx = this.px + 8 + this.sbW() + 12;
+      this.cy = this.py + 82;
+      this.cw = this.W - (this.cx - this.px) - 14;
+      this.ch = this.H - 82 - 30;
 
       if (this.reveal != null) {
          // Ajouté en premier : les widgets ajoutés plus tôt reçoivent le clic en priorité.
@@ -255,9 +256,9 @@ public class ReforgedScreen extends Screen {
 
       for (int k = 0; k < this.chipCount(); k++) {
          int t = CHIPS[k];
-         this.btn("", 4, this.px + 14 + k * this.chipW(), this.py + 44, this.chipW() - 4, 24, () -> this.go(t)).selected(() -> navPos(this.tab) == navPos(t));
+         int[] r = this.sbRect(k);
+         this.btn("", 4, r[0], r[1], r[2], r[3], () -> this.go(t)).selected(() -> this.tab == t);
       }
-      if (this.tab == 3) this.btn("Banque, marché, métiers →", 1, this.px + this.W - 170, this.py + 70, 156, 14, () -> this.go(4));
       this.btn(() -> ClientPrefs.animations() ? "Animations : oui" : "Animations : non", 1, this.px + this.W - 134, this.py + this.H - 25, 120, 16, () -> {
          ClientPrefs.setAnimations(!ClientPrefs.animations());
          this.rebuild();
@@ -329,9 +330,9 @@ public class ReforgedScreen extends Screen {
    }
 
    // ───────────────────────── MENU PRINCIPAL EN TUILES ─────────────────────────
-   private static final int[] CHIPS = {0, 1, 2, 6, 3, 5};
-   private static final String[] CHIP_ICON = {"minecraft:nether_star", "minecraft:writable_book", "minecraft:experience_bottle", "minecraft:armor_stand",
-      "minecraft:player_head", "minecraft:command_block", "minecraft:armor_stand"};
+   private static final int[] CHIPS = {0, 1, 2, 6, 3, 4, 5};
+   private static final String[] CHIP_ICON = {"minecraft:nether_star", "minecraft:writable_book", "minecraft:experience_bottle", "minecraft:player_head",
+      "minecraft:emerald", "minecraft:command_block", "minecraft:armor_stand"};
    private static final String[] TILE_SUB = {"", "Missions du jour et de la semaine", "50 paliers gratuits", "Équipez votre personnage", "Niveaux et métiers", "Banque, marché, terrains", "Outils"};
    private static final int[] TILE_TAB = {1, 2, 6, 3, 4, 5};
 
@@ -339,8 +340,18 @@ public class ReforgedScreen extends Screen {
       return this.m.admin ? CHIPS.length : CHIPS.length - 1;
    }
 
-   private int chipW() {
-      return Math.min(132, (this.W - 28) / this.chipCount());
+   /** Largeur de la barre latérale : complète (icône + nom) ou réduite à l'icône sur petite fenêtre. */
+   private int sbW() {
+      return this.W >= 560 ? 124 : 36;
+   }
+
+   /** Géométrie du k-ième onglet de la barre latérale : {x, y, w, h}. */
+   private int[] sbRect(int k) {
+      int n = this.chipCount();
+      int top = this.py + 50;
+      int avail = this.H - 50 - 36;
+      int h = Math.max(20, Math.min(34, (avail - (n - 1) * 4) / n));
+      return new int[]{this.px + 8, top + k * (h + 4), this.sbW(), h};
    }
 
    private int tileCount() {
@@ -504,6 +515,10 @@ public class ReforgedScreen extends Screen {
       for (int i = this.qScroll; i < Math.min(list.size(), this.qScroll + fit); i++) {
          ReforgedView.QuestRow q = list.get(i);
          this.qrows.add(new Object[]{q, this.cx, y, this.cw, 56});
+         if (!q.state().equals("CLAIMED") && !q.state().equals("LOCKED") && !q.state().equals("EXPIRED")) {
+            String pid = q.id();
+            this.btn("", 4, this.cx + this.cw - 56, y + 2, 46, 14, () -> this.send("rf_pin", pid, 0, 0));
+         }
          if (q.state().equals("COMPLETED")) {
             String id = q.id();
             this.btn("Récupérer", 0, this.cx + this.cw - 92, y + 17, 82, 22, () -> this.send("rf_claim", id, 0, 0));
@@ -548,8 +563,15 @@ public class ReforgedScreen extends Screen {
             g.fill(x, y + h - 1, x + w, y + h, EmeroHud.alpha(GOLD, 0.25 + 0.35 * p));
          }
          this.ico(g, this.icon(activityIcon(q.activity())), x + 13, y + 11);
+         if (!claimed && !dead) {
+            boolean pinned = this.m.pins.contains(q.id());
+            boolean hotPin = mx >= x + w - 56 && mx < x + w - 10 && my >= y + 2 && my < y + 16;
+            Fx.round(g, x + w - 56, y + 2, 46, 14, 6, pinned ? CYAN : Fx.mix(0xFF1E2C3E, CYAN, hotPin ? 0.6 : 0.2));
+            Fx.round(g, x + w - 55, y + 3, 44, 12, 5, pinned ? Fx.darken(CYAN, 0.55) : 0xFF0F1826);
+            this.tc(g, pinned ? "Suivie" : "Suivre", x + w - 56, 46, y + 5, pinned ? 0xFFFFFFFF : MUTED);
+         }
          int tx = x + 40;
-         int rightW = done ? 100 : 6;
+         int rightW = done ? 100 : 60;
          this.t(g, this.fit(q.title(), w - 34 - rightW - 90), tx, y + 6, claimed ? MUTED : TEXT);
          String chip = diffLabel(q.difficulty());
          int cxp = tx + this.font.width(this.fit(q.title(), w - 34 - rightW - 90)) + 8;
@@ -1108,12 +1130,34 @@ public class ReforgedScreen extends Screen {
       "minecraft:bundle", "minecraft:diamond_chestplate", "minecraft:player_head", "minecraft:painting"};
    private static final String[] RARITY = {"Commun", "Rare", "Épique", "Légendaire"};
    private int lSlot;
+   private int lFilter;
+   private boolean lSave;
+   private static final String[] FILTERS = {"Tous", "Favoris", "Débloqués", "À débloquer"};
+   private static final int PRESET_H = 46;
+
+   /** Cosmétiques de l'emplacement, filtrés selon le filtre choisi ; les favoris passent en premier. */
+   private List<Cosmetics.Item> visible(Cosmetics.Slot slot) {
+      List<Cosmetics.Item> fav = new ArrayList<>(), rest = new ArrayList<>();
+      for (Cosmetics.Item it : Cosmetics.inSlot(slot)) {
+         boolean f = this.m.favorites.contains(it.id()), own = this.owns(it.id());
+         boolean ok = switch (this.lFilter) {
+            case 1 -> f;
+            case 2 -> own;
+            case 3 -> !own;
+            default -> true;
+         };
+         if (!ok) continue;
+         (f ? fav : rest).add(it);
+      }
+      fav.addAll(rest);
+      return fav;
+   }
    /** Vue du casier : true = vrai skin du joueur, false = personnage en blocs avec la tenue (aperçu des cosmétiques). */
    private boolean lSkin = true;
    private int lScroll;
 
    private int casierRows() {
-      return Math.max(1, (this.ch - 28 - 54) / 38);
+      return Math.max(1, (this.ch - 28 - 76) / 38);
    }
 
    private boolean owns(String id) {
@@ -1135,7 +1179,7 @@ public class ReforgedScreen extends Screen {
       }
       this.btn(() -> this.lSkin ? "Vue : mon skin" : "Vue : tenue (blocs)", 1, this.cx + this.stageW() - 98, this.cy + 4, 92, 14, () -> { this.lSkin = !this.lSkin; this.rebuild(); });
       Cosmetics.Slot slot = Cosmetics.Slot.values()[this.lSlot];
-      List<Cosmetics.Item> items = Cosmetics.inSlot(slot);
+      List<Cosmetics.Item> items = this.visible(slot);
       int rows = this.casierRows();
       this.lScroll = Math.max(0, Math.min(this.lScroll, Math.max(0, items.size() - rows)));
       int y = this.cy + 28;
@@ -1144,12 +1188,25 @@ public class ReforgedScreen extends Screen {
          if (this.owns(it.id())) {
             boolean on = worn(this.m.equipped.get(slot.name()), it.id());
             String id = it.id();
-            if (on && slot == Cosmetics.Slot.ARMOR) this.btn("Retirer", 1, rx + rw - 86, y + 8, 76, 18, () -> this.send("rf_equip", id, 0, 0));
-            else if (on) this.btn("Retirer", 1, rx + rw - 86, y + 8, 76, 18, () -> this.send("rf_unequip", slot.name(), 0, 0));
-            else this.btn("Équiper", 0, rx + rw - 86, y + 8, 76, 18, () -> this.send("rf_equip", id, 0, 0));
+            if (on && slot == Cosmetics.Slot.ARMOR) this.btn("Retirer", 1, rx + rw - 96, y + 8, 70, 18, () -> this.send("rf_equip", id, 0, 0));
+            else if (on) this.btn("Retirer", 1, rx + rw - 96, y + 8, 70, 18, () -> this.send("rf_unequip", slot.name(), 0, 0));
+            else this.btn("Équiper", 0, rx + rw - 96, y + 8, 70, 18, () -> this.send("rf_equip", id, 0, 0));
          }
+         String fid = it.id();
+         this.btn("", 4, rx + rw - 22, y + 9, 16, 16, () -> this.send("rf_fav", fid, 0, 0));
          y += 38;
       }
+      this.btn(() -> "Filtre : " + FILTERS[this.lFilter], 1, rx, this.cy + 28 + rows * 38 + 2, 130, 14, () -> { this.lFilter = (this.lFilter + 1) % FILTERS.length; this.lScroll = 0; this.rebuild(); });
+      int sbh = PRESET_H, sty = this.cy + this.ch - 62 - sbh;
+      int pw = (this.stageW() - 12 - 9) / 4;
+      for (int i = 0; i < Locker.PRESETS; i++) {
+         int k = i;
+         this.btn(String.valueOf(i + 1), 3, this.cx + 6 + i * (pw + 3), sty + 12, pw, 14, () -> {
+            if (this.lSave || this.m.presets[k].isEmpty()) this.send("rf_preset_save", "", k, 0);
+            else this.send("rf_preset_load", "", k, 0);
+         }).selected(() -> !this.m.presets[k].isEmpty());
+      }
+      this.btn(() -> this.lSave ? "Mode : enregistrer" : "Mode : équiper", 1, this.cx + 6, sty + 29, this.stageW() - 12, 14, () -> { this.lSave = !this.lSave; this.rebuild(); });
    }
 
    private void casier(GuiGraphicsExtractor g, int mx, int my, long now) {
@@ -1164,7 +1221,7 @@ public class ReforgedScreen extends Screen {
          if (e != null) Fx.gradH(g, rx + i * tw + 3, this.cy + 18, tw - 9, 2, e.color(), Fx.a(e.color(), 0.3));
       }
       Cosmetics.Slot slot = slots[this.lSlot];
-      List<Cosmetics.Item> items = Cosmetics.inSlot(slot);
+      List<Cosmetics.Item> items = this.visible(slot);
       int rows = this.casierRows();
 
       // Aperçu : survoler un cosmétique l'essaie sur le personnage, même s'il n'est pas encore débloqué.
@@ -1187,8 +1244,8 @@ public class ReforgedScreen extends Screen {
       String auraId = look.getOrDefault("AURA", "");
       Cosmetics.Item aura = Cosmetics.byId(auraId);
       int mid = this.cx + sw / 2;
-      int u = Math.max(2, Math.min(4, (stH - 62) / 34));
-      int feet = this.cy + stH - 26;
+      int u = Math.max(2, Math.min(4, (stH - 62 - PRESET_H) / 34));
+      int feet = this.cy + stH - 26 - PRESET_H;
       if (anim) {
          Fx.rays(g, mid, feet - 16 * u, 10, sw * 0.5, aura != null ? aura.color() : ac, aura != null ? 0.7 : 0.35, now, 12);
          Fx.motes(g, this.cx + 2, this.cy + 2, sw - 4, stH - 4, now, 22, aura != null ? aura.color() : Fx.lighten(ac, 0.5), 9);
@@ -1211,9 +1268,11 @@ public class ReforgedScreen extends Screen {
       this.tc(g, this.fit(plateText, pw - 12), mid - pw / 2, pw, feet + 11, fr != null ? Fx.lighten(fr.color(), 0.3) : TEXT);
       if (fr != null && anim) Fx.sheen(g, mid - pw / 2, feet + 7, pw, 15, now, 2200.0, 0.9);
       this.t(g, this.fit(preview != null ? "APERÇU : " + Cosmetics.byId(preview).name() : "Votre tenue", sw - 110), this.cx + 8, this.cy + 7, preview != null ? GOLD : MUTED);
-      this.t(g, this.lSkin ? "Votre skin · cosmétiques bientôt visibles" : "Silhouette stylisée", this.cx + 8, this.cy + stH - 11, DIM);
+      this.t(g, "TENUES", this.cx + 8, this.cy + stH - PRESET_H + 1, MUTED);
+      this.tr(g, this.lSkin ? "skin + 3D" : "silhouette", this.cx + sw - 8, this.cy + stH - PRESET_H + 1, DIM);
 
       // Liste des cosmétiques de l'emplacement.
+      if (items.isEmpty()) this.t(g, "Aucun élément avec ce filtre.", rx + 10, this.cy + 42, DIM);
       int y = this.cy + 28;
       for (int i = this.lScroll; i < Math.min(items.size(), this.lScroll + rows); i++) {
          Cosmetics.Item it = items.get(i);
@@ -1231,12 +1290,14 @@ public class ReforgedScreen extends Screen {
          StringBuilder stars = new StringBuilder();
          for (int s = 0; s <= it.rarity(); s++) stars.append('★');
          this.t(g, stars.toString(), rx + 46 + this.font.width(nm), y + 7, col);
-         this.t(g, this.fit(it.blurb(), rw - 140), rx + 40, y + 19, MUTED);
-         if (!own) this.tr(g, "niv. " + it.level() + " requis", rx + rw - 10, y + 13, it.level() <= this.m.seasonLevel ? ACC : DIM);
-         else if (on) this.tr(g, "ÉQUIPÉ", rx + rw - 98, y + 13, ACC);
+         this.t(g, this.fit(it.blurb(), rw - 150), rx + 40, y + 19, MUTED);
+         if (!own) this.tr(g, "niv. " + it.level() + " requis", rx + rw - 28, y + 13, it.level() <= this.m.seasonLevel ? ACC : DIM);
+         else if (on) this.tr(g, "ÉQUIPÉ", rx + rw - 104, y + 13, ACC);
+         boolean fav = this.m.favorites.contains(it.id());
+         this.tc(g, "★", rx + rw - 22, 16, y + 13, fav ? GOLD : 0xFF3C5266);
          y += 38;
       }
-      if (items.size() > rows) this.tr(g, (this.lScroll + 1) + "-" + Math.min(items.size(), this.lScroll + rows) + " / " + items.size() + " · molette", this.cx + this.cw - 4, this.cy + this.ch - 62, DIM);
+      if (items.size() > rows) this.tr(g, (this.lScroll + 1) + "-" + Math.min(items.size(), this.lScroll + rows) + " / " + items.size() + " · molette", this.cx + this.cw - 4, this.cy + 28 + rows * 38 + 5, DIM);
 
       // Reliques évolutives : le stade suit le niveau général du joueur.
       int ry = this.cy + this.ch - 48;
@@ -1434,25 +1495,35 @@ public class ReforgedScreen extends Screen {
       this.t(g, this.fit(bal, balW - 28), balX + 22, this.py + 15, gainK > 0.0 ? Fx.mix(GOLD, 0xFFFFFFFF, gainK) : GOLD);
       this.t(g, this.fit(this.m.seasonName + " · niv. " + this.m.seasonLevel, this.W - balW - 200), this.px + 130, this.py + 15, MUTED);
 
-      // Onglets en pastilles colorées : la pastille active se soulève et brille.
+      // Barre latérale : fond, onglets colorés ; l'onglet actif a une barre lumineuse et un halo.
+      int sbx = this.px + 4, sby = this.py + 44;
+      Fx.gradV(g, sbx, sby, this.sbW() + 8, this.H - 44 - 30, 0xFF0B1522, 0xFF080D16);
+      g.fill(sbx + this.sbW() + 8, sby, sbx + this.sbW() + 9, sby + this.H - 44 - 30, Fx.a(accent, 0.35));
       for (int k = 0; k < this.chipCount(); k++) {
          int t = CHIPS[k];
          int col = navColor(t);
-         int x = this.px + 14 + k * this.chipW(), y = this.py + 44, w = this.chipW() - 4, h = 24;
-         boolean sel = navPos(this.tab) == navPos(t);
+         int[] r = this.sbRect(k);
+         int x = r[0], y = r[1], w = r[2], h = r[3];
+         boolean sel = this.tab == t;
          boolean hot = mx >= x && mx < x + w && my >= y && my < y + h;
-         if (sel && anim) Fx.glow(g, x, y - 1, w, h + 1, col, 0.45 + 0.35 * Fx.pulse(now, 1100.0, k), 3);
-         Fx.round(g, x, y - (sel ? 1 : 0), w, h + (sel ? 1 : 0), 7, sel ? Fx.lighten(col, 0.35) : Fx.mix(0xFF1E2C3E, col, hot ? 0.8 : 0.4));
-         Fx.gradV(g, x + 1, y + (sel ? 0 : 1), w - 2, h - 2, sel ? Fx.lighten(col, 0.1) : Fx.mix(0xFF111B2A, col, hot ? 0.45 : 0.2), sel ? Fx.darken(col, 0.35) : 0xFF0C1420);
-         if (sel && anim) Fx.sheen(g, x + 1, y, w - 2, h - 2, now, 2600.0, 0.9);
-         int badge = t == 1 ? this.m.unclaimedQuests : t == 2 ? this.m.unclaimedTiers : 0;
+         if (sel && anim) Fx.glow(g, x, y, w, h, col, 0.35 + 0.3 * Fx.pulse(now, 1100.0, k), 3);
+         Fx.round(g, x, y, w, h, 8, sel ? Fx.lighten(col, 0.3) : Fx.mix(0xFF1A2738, col, hot ? 0.7 : 0.25));
+         Fx.gradH(g, x + 1, y + 1, w - 2, h - 2, sel ? Fx.mix(0xFF16263A, col, 0.55) : Fx.mix(0xFF0F1A28, col, hot ? 0.3 : 0.08), sel ? Fx.mix(0xFF0C1522, col, 0.18) : 0xFF0B1320);
+         if (sel) {
+            Fx.round(g, x + 2, y + 4, 3, h - 8, 1, Fx.lighten(col, 0.5));
+            if (anim) Fx.sheen(g, x + 1, y, w - 2, h - 2, now, 2800.0, 0.8);
+         }
+         int badge = t == 1 ? this.m.unclaimedQuests : t == 2 ? this.m.unclaimedTiers : t == 6 ? this.m.pendingItems : 0;
          if (badge > 0) {
-            if (anim) Fx.glow(g, x + w - 14, y + 1, 12, 11, GOLD, 0.3 + 0.5 * Fx.pulse(now, 800.0, k), 2);
-            Fx.round(g, x + w - 14, y + 1, 12, 11, 5, GOLD);
-            this.tc(g, String.valueOf(Math.min(9, badge)), x + w - 14, 12, y + 3, 0xFF1A1405);
+            int bx = x + w - 15, bY = y + 3;
+            if (anim) Fx.glow(g, bx, bY, 12, 11, GOLD, 0.3 + 0.5 * Fx.pulse(now, 800.0, k), 2);
+            Fx.round(g, bx, bY, 12, 11, 5, GOLD);
+            this.tc(g, String.valueOf(Math.min(9, badge)), bx, 12, bY + 2, 0xFF1A1405);
          }
       }
-      if (this.tab == 3 || this.tab == 4) this.t(g, this.tab == 4 ? "ÉCONOMIE" : "PROFIL", this.cx, this.py + 72, MUTED);
+      // En-tête de page commun : titre de l'onglet + trait d'accent, identique partout.
+      this.t(g, TITLES[this.tab].toUpperCase(java.util.Locale.ROOT), this.cx, this.py + 52, Fx.lighten(accent, 0.25));
+      Fx.gradH(g, this.cx, this.py + 64, this.cw, 1, Fx.a(accent, 0.7), Fx.a(accent, 0.0));
 
       // Barre d'état.
       int by = this.py + this.H - 17;
@@ -1470,6 +1541,7 @@ public class ReforgedScreen extends Screen {
 
       // Zone de contenu : fond profond + poussières lumineuses.
       Fx.gradV(g, this.cx - 6, this.cy - 5, this.px + this.W - 10 - (this.cx - 6), this.py + this.H - 31 - (this.cy - 5), 0xFF0E1B2B, 0xFF0A111C);
+      Fx.outline(g, this.cx - 6, this.cy - 5, this.px + this.W - 10 - (this.cx - 6), this.py + this.H - 31 - (this.cy - 5), 0xFF1B2E42);
       this.hits.clear();
       switch (this.tab) {
          case 0 -> this.home(g, now);
@@ -1485,13 +1557,13 @@ public class ReforgedScreen extends Screen {
       for (Btn b : this.btns) this.drawBtn(g, b, mx, my);
       for (int k = 0; k < this.chipCount(); k++) {
          int t = CHIPS[k];
-         int x = this.px + 14 + k * this.chipW(), y = this.py + 44, w = this.chipW() - 4;
-         boolean sel = navPos(this.tab) == navPos(t);
+         int[] r = this.sbRect(k);
+         int x = r[0], y = r[1], w = r[2], h = r[3];
+         boolean sel = this.tab == t;
          double stc = anim ? Fx.stagger(now, this.openedAt, k, 60, 340) : 1.0;
          int off = (int)((1.0 - stc) * 10);
-         boolean icon = w >= 78;
-         if (icon) g.fakeItem(this.icon(CHIP_ICON[t]), x + 5, y + 4 - off);
-         this.t(g, this.fit(NAV[t], w - (icon ? 30 : 10)), x + (icon ? 25 : 6), y + 8 - off, Fx.a(sel ? 0xFFFFFFFF : TEXT, stc));
+         g.fakeItem(this.icon(CHIP_ICON[t]), x + (w >= 80 ? 8 : (w - 16) / 2), y + (h - 16) / 2 - off);
+         if (w >= 80) this.t(g, this.fit(NAV[t], w - 52), x + 30, y + (h - 8) / 2 - off, Fx.a(sel ? 0xFFFFFFFF : TEXT, stc));
       }
       if (transition < 1.0) {
          int h = (int)Math.round(2 * (1.0 - transition));
