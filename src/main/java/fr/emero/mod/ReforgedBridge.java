@@ -146,16 +146,38 @@ final class ReforgedBridge {
       }
    }
 
-   /** Envoie à tous les joueurs ce que chacun porte, pour que tout le monde voie les cosmétiques 3D des autres. */
-   static void broadcastCosmetics(net.minecraft.server.MinecraftServer server) {
+   private static String lastCosmetics = "";
+
+   /** Pièces de l'armure d'Émero réellement portées par le joueur (liste d'identifiants de cosmétiques, séparés par des virgules). */
+   private static String wornArmor(ServerPlayer q) {
+      StringBuilder sb = new StringBuilder();
+      if (q.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD).getItem() == EmeroItems.HELMET.get()) sb.append("cos:armor-helm,");
+      if (q.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST).getItem() == EmeroItems.CHESTPLATE.get()) sb.append("cos:armor-chest,");
+      if (q.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS).getItem() == EmeroItems.LEGGINGS.get()) sb.append("cos:armor-legs,");
+      if (q.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET).getItem() == EmeroItems.BOOTS.get()) sb.append("cos:armor-boots,");
+      return sb.length() == 0 ? "" : sb.substring(0, sb.length() - 1);
+   }
+
+   /** Envoie à tous les joueurs ce que chacun porte, pour que tout le monde voie les cosmétiques 3D des autres (n'envoie que s'il y a un changement, sauf si {@code force}). */
+   static void broadcastCosmetics(net.minecraft.server.MinecraftServer server, boolean force) {
       if (Service.reforged == null || server == null) return;
       StringBuilder sb = new StringBuilder();
       for (ServerPlayer q : server.getPlayerList().getPlayers()) {
          for (java.util.Map.Entry<Cosmetics.Slot, String> e : Service.reforged.locker.equippedAll(q.getUUID()).entrySet()) {
+            if (e.getKey() == Cosmetics.Slot.ARMOR) continue; // l'armure vient de l'équipement réel
             sb.append(q.getUUID()).append('\t').append(e.getKey().name()).append('\t').append(e.getValue()).append('\n');
          }
+         String armor = wornArmor(q);
+         if (!armor.isEmpty()) sb.append(q.getUUID()).append("\tARMOR\t").append(armor).append('\n');
       }
-      PacketDistributor.sendToAllPlayers(new Net.Cosmetics(sb.toString()), new CustomPacketPayload[0]);
+      String s = sb.toString();
+      if (!force && s.equals(lastCosmetics)) return;
+      lastCosmetics = s;
+      PacketDistributor.sendToAllPlayers(new Net.Cosmetics(s), new CustomPacketPayload[0]);
+   }
+
+   static void broadcastCosmetics(net.minecraft.server.MinecraftServer server) {
+      broadcastCosmetics(server, true);
    }
 
    private static final java.util.Set<java.util.UUID> PIN_SENT = java.util.concurrent.ConcurrentHashMap.newKeySet();

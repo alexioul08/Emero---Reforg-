@@ -431,14 +431,7 @@ public final class Reforged {
         if (it == null) throw new EmeroException("Cosmétique inconnu.");
         if (!player(playerId).owned.contains(id)) throw new EmeroException("Cosmétique non débloqué (niveau " + it.level() + " du Pass).");
         if (it.slot() == Cosmetics.Slot.ARMOR) {
-            // L'armure se porte pièce par pièce : on active ou retire la pièce choisie.
-            String cur = locker.equipped(playerId, Cosmetics.Slot.ARMOR);
-            java.util.LinkedHashSet<String> set = new java.util.LinkedHashSet<>();
-            if (cur != null && !cur.isEmpty()) set.addAll(java.util.Arrays.asList(cur.split(",")));
-            if (!set.remove(id)) set.add(id);
-            if (set.isEmpty()) locker.unequip(playerId, Cosmetics.Slot.ARMOR);
-            else locker.equip(playerId, Cosmetics.Slot.ARMOR, String.join(",", set));
-            return;
+            throw new EmeroException("L'armure d'Émero se porte comme une vraie armure : équipez la pièce depuis votre inventaire.");
         }
         locker.equip(playerId, it.slot(), id);
     }

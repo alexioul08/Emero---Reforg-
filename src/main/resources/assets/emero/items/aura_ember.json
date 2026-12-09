@@ -1,6 +1,1 @@
-{
- "model": {
-  "type": "minecraft:model",
-  "model": "emero:item/aura_ember"
- }
-}
+{"model": {"type": "minecraft:model", "model": "emero:item/aura_ember"}}

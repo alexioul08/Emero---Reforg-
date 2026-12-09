@@ -158,19 +158,8 @@ w(f"{A}/equipment/emero.json", {"layers": {"humanoid": [{"texture": "emero:emero
 
 
 def armor_sheet(path, dark):
-    rnd = random.Random(7 if not dark else 9)
-    im = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
-    for y in range(32):
-        for x in range(64):
-            n = rnd.randint(-10, 10)
-            base = shade(EM_D if dark else EM, 1.0 + (y % 8 - 4) * 0.015)
-            if y % 8 == 0 or x % 16 == 0: base = shade(GOLD_D if y % 16 == 0 else EM_D, 1.0)
-            im.putpixel((x, y), tuple(max(0, min(255, v + n)) for v in base) + (255,))
-    # liserés dorés : bas de casque, ceinture, genoux, bottes
-    for x in range(64):
-        for y in (7, 8, 23, 24, 31):
-            im.putpixel((x, y), GOLD + (255,))
-    im.save(path)
+    # Transparente : l'armure d'Émero est dessinée en 3D par le mod (CosmeticLayer), jamais deux fois.
+    Image.new("RGBA", (64, 32), (0, 0, 0, 0)).save(path)
 
 armor_sheet(f"{A}/textures/entity/equipment/humanoid/emero.png", False)
 armor_sheet(f"{A}/textures/entity/equipment/humanoid_leggings/emero.png", True)

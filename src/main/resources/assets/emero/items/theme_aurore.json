@@ -1,6 +1,1 @@
-{
- "model": {
-  "type": "minecraft:model",
-  "model": "emero:item/theme_aurore"
- }
-}
+{"model": {"type": "minecraft:model", "model": "emero:item/theme_aurore"}}

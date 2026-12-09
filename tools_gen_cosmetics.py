@@ -26,9 +26,14 @@ class Part:
 MODELS = {}
 
 
-def model(mid, size=64):
+ITEM_ONLY = set()
+
+
+def model(mid, size=64, item_only=False):
     parts = []
     MODELS[mid] = (parts, size)
+    if item_only:
+        ITEM_ONLY.add(mid)
     return parts
 
 
@@ -245,6 +250,53 @@ for i, col in enumerate([(255, 143, 184), (110, 220, 255), (255, 226, 110)]):
         Cube(0.5, -5, -0.4, 0.9, 5.2, 0.8, col),
         Cube(0.5, -5, -0.4, 2.6, 1.1, 0.8, col)]))
 
+# ───────────── Modèles réservés à l'objet (pas de rendu sur le joueur) ─────────────
+def aura_item(mid, col):
+    p = model(mid, 64, True)
+    lt = tuple(min(255, int(v * 1.3)) for v in col)
+    p.append(Part("orb", None, cubes=[
+        Cube(-2.5, -2.5, -2.5, 5, 5, 5, col, 0, "facet"),
+        Cube(-1.5, -5.5, -1.5, 3, 3, 3, lt, 0, "facet"), Cube(-1.5, 2.5, -1.5, 3, 3, 3, lt, 0, "facet"),
+        Cube(-5.5, -1.5, -1.5, 3, 3, 3, lt, 0, "facet"), Cube(2.5, -1.5, -1.5, 3, 3, 3, lt, 0, "facet"),
+        Cube(-1.5, -1.5, -5.5, 3, 3, 3, lt, 0, "facet"), Cube(-1.5, -1.5, 2.5, 3, 3, 3, lt, 0, "facet"),
+        Cube(-0.6, -0.6, -2.7, 1.2, 1.2, 0.4, (255, 255, 255)),
+    ]))
+    p.append(Part("sparks", None, cubes=[Cube(x, y, z, 1, 1, 1, (255, 255, 235)) for x, y, z in
+                                          [(-6.5, -4, 0), (5.5, 4, 1), (3, -6.5, -2), (-3, 6, -1), (0, 5.5, 5)]]))
+
+
+aura_item("aura-ember", (255, 138, 61)); aura_item("aura-frost", (155, 227, 255)); aura_item("aura-royal", (255, 209, 102))
+
+
+def frame_item(mid, col):
+    p = model(mid, 64, True)
+    dk = tuple(int(v * 0.6) for v in col)
+    p.append(Part("frame", None, cubes=[
+        Cube(-6, -6, -1, 12, 2, 2, col, 0, "noise"), Cube(-6, 4, -1, 12, 2, 2, col, 0, "noise"),
+        Cube(-6, -4, -1, 2, 8, 2, col, 0, "noise"), Cube(4, -4, -1, 2, 8, 2, col, 0, "noise"),
+        Cube(-4, -4, -0.4, 8, 8, 0.6, (24, 30, 40), 0, "stars"),
+        Cube(-3, 1, -1.3, 6, 2, 0.5, dk, 0, "noise"),
+        Cube(-6.4, -6.4, -1.3, 1.6, 1.6, 2.6, (255, 240, 170), 0, "facet"), Cube(4.8, -6.4, -1.3, 1.6, 1.6, 2.6, (255, 240, 170), 0, "facet"),
+        Cube(-6.4, 4.8, -1.3, 1.6, 1.6, 2.6, (255, 240, 170), 0, "facet"), Cube(4.8, 4.8, -1.3, 1.6, 1.6, 2.6, (255, 240, 170), 0, "facet"),
+    ]))
+
+
+frame_item("frame-bronze", (201, 139, 85)); frame_item("frame-gold", (255, 209, 102))
+
+
+def theme_item(mid, cols):
+    p = model(mid, 64, True)
+    p.append(Part("pal", None, cubes=[
+        Cube(-6, 3, -6, 12, 1.5, 12, (40, 46, 58), 0, "noise"),
+        Cube(-5, 0, -5, 4.5, 3, 4.5, cols[0], 0, "grad", cols[1]), Cube(0.5, 0, -5, 4.5, 3, 4.5, cols[1], 0, "grad", cols[2]),
+        Cube(-5, 0, 0.5, 4.5, 3, 4.5, cols[2], 0, "grad", cols[3]), Cube(0.5, 0, 0.5, 4.5, 3, 4.5, cols[3], 0, "grad", cols[0]),
+        Cube(-1, -3, -1, 2, 3, 2, (230, 235, 245), 0, "facet"),
+    ]))
+
+
+theme_item("theme-aurore", [(92, 230, 200), (60, 200, 255), (150, 255, 210), (40, 160, 190)])
+theme_item("theme-crepuscule", [(198, 161, 255), (120, 80, 220), (60, 44, 132), (230, 130, 200)])
+
 # ───────────────────────── textures ─────────────────────────
 def shade(c, f):
     return tuple(max(0, min(255, int(v * f))) for v in c)
@@ -331,17 +383,19 @@ final class CosmeticModels {
       return Identifier.fromNamespaceAndPath("emero", "textures/cosmetic/" + id + ".png");
    }
 
-   static final String[] IDS = {""" + ", ".join('"%s"' % k for k in MODELS) + """};
+   static final String[] IDS = {""" + ", ".join('"%s"' % k for k in MODELS if k not in ITEM_ONLY) + """};
 
    static LayerDefinition definition(String id) {
       return switch (id) {"""]
 for k in MODELS:
+    if k in ITEM_ONLY: continue
     java.append('         case "%s" -> %s();' % (k, k.replace("-", "_")))
 java.append("""         default -> throw new IllegalArgumentException(id);
       };
    }
 """)
 
+POS = {}
 for mid, (parts, size) in MODELS.items():
     img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     rnd = random.Random(sum(ord(ch) for ch in mid))
@@ -351,6 +405,9 @@ for mid, (parts, size) in MODELS.items():
         u, v, w, h = pos[ci]
         paint(img, cb, u, v, w, h, rnd)
     img.save(os.path.join(TEX, mid + ".png"))
+    POS[mid] = pos
+    if mid in ITEM_ONLY:
+        continue
     java.append("   private static LayerDefinition %s() {" % mid.replace("-", "_"))
     java.append("      MeshDefinition mesh = new MeshDefinition();")
     java.append("      PartDefinition root = mesh.getRoot();")
@@ -371,4 +428,105 @@ for mid, (parts, size) in MODELS.items():
     java.append("   }\n")
 java.append("}")
 open(JAVA, "w").write("\n".join(java) + "\n")
+
+# ───────────── modèles 3D des objets (même cubes que sur le joueur) ─────────────
+import json
+A = os.path.join(OUT, "src/main/resources/assets/emero")
+ITEM_NAME = {"armor-helm": "emero_helmet", "armor-chest": "emero_chestplate", "armor-legs": "emero_leggings", "armor-boots": "emero_boots"}
+COMPOSE = {"armor-chest": [("armor-chest", 0, 0, 0), ("armor-pauld-r", -5, 2, 0), ("armor-pauld-l", 5, 2, 0)],
+           "armor-legs": [("armor-legs", -1.9, 12, 0), ("armor-legs", 1.9, 12, 0)],
+           "armor-boots": [("armor-boots", -1.9, 12, 0), ("armor-boots", 1.9, 12, 0)]}
+
+
+def collect(mid, dx=0, dy=0, dz=0):
+    """Cubes d'un modèle avec la position absolue de chaque pièce (les rotations sont ignorées)."""
+    parts, size = MODELS[mid]
+    offs = {None: (0, 0, 0)}
+    out = []
+    ci = 0
+    for pt in parts:
+        po = offs[pt.parent]
+        o = (po[0] + pt.pose[0], po[1] + pt.pose[1], po[2] + pt.pose[2])
+        offs[pt.name] = o
+        for cb in pt.cubes:
+            out.append((mid, size, ci, cb, o[0] + dx, o[1] + dy, o[2] + dz))
+            ci += 1
+    return out
+
+
+def face_uv(u0, v0, w, h, d, S):
+    k = 16.0 / S
+    def r(a, b, c, e): return [round(a * k, 4), round(b * k, 4), round(c * k, 4), round(e * k, 4)]
+    return {
+        "north": r(u0 + d, v0 + d, u0 + d + w, v0 + d + h),
+        "south": r(u0 + 2 * d + w, v0 + d, u0 + 2 * d + 2 * w, v0 + d + h),
+        "east": r(u0, v0 + d, u0 + d, v0 + d + h),
+        "west": r(u0 + d + w, v0 + d, u0 + 2 * d + w, v0 + d + h),
+        "up": r(u0 + d, v0, u0 + d + w, v0 + d),
+        "down": r(u0 + d + w, v0, u0 + d + 2 * w, v0 + d),
+    }
+
+
+for mid in MODELS:
+    if mid in ("armor-pauld-r", "armor-pauld-l"):
+        continue
+    name = ITEM_NAME.get(mid, mid.replace("-", "_"))
+    if mid in COMPOSE:
+        cubes = [c for (m, dx, dy, dz) in COMPOSE[mid] for c in collect(m, dx, dy, dz)]
+    else:
+        cubes = collect(mid)
+    # texture : un atlas par modèle ; pour les assemblages, on utilise celui du modèle principal
+    if mid in COMPOSE:
+        cubes = [c for c in cubes if c[0] == mid]  # les pièces annexes ont leur propre atlas : pour rester simple, seules celles du modèle principal sont dessinées avec lui
+        extra = [c for (m, dx, dy, dz) in COMPOSE[mid] if m != mid for c in collect(m, dx, dy, dz)]
+    else:
+        extra = []
+    allc = cubes + extra
+    # boîte englobante dans l'espace de l'objet : x et y inversés (même transformation que le rendu sur le joueur)
+    lo = [1e9] * 3; hi = [-1e9] * 3
+    for (_, _, _, cb, ox, oy, oz) in allc:
+        x0, x1 = -(ox + cb.x + cb.w), -(ox + cb.x)
+        y0, y1 = -(oy + cb.y + cb.h), -(oy + cb.y)
+        z0, z1 = oz + cb.z, oz + cb.z + cb.d
+        for i, (a, b) in enumerate(((x0, x1), (y0, y1), (z0, z1))):
+            lo[i] = min(lo[i], a); hi[i] = max(hi[i], b)
+    ctr = [(lo[i] + hi[i]) / 2 for i in range(3)]
+    dim = max(hi[i] - lo[i] for i in range(3))
+    sc = min(1.6, 14.0 / dim)
+    # une texture par modèle source : les cubes d'un assemblage viennent de plusieurs atlas, on les fusionne
+    atlases = sorted({c[0] for c in allc})
+    textures = {}
+    for k, m in enumerate(atlases):
+        tname = "%s_tex%d" % (name, k) if len(atlases) > 1 else name + "_model"
+        src_png = os.path.join(TEX, m + ".png")
+        dst_dir = os.path.join(A, "textures/item")
+        os.makedirs(dst_dir, exist_ok=True)
+        Image.open(src_png).save(os.path.join(dst_dir, tname + ".png"))
+        textures[m] = ("t%d" % k, "emero:item/" + tname, MODELS[m][1])
+    elems = []
+    for (m, size, ci, cb, ox, oy, oz) in allc:
+        u0, v0, _, _ = POS[m][ci]
+        x0, x1 = -(ox + cb.x + cb.w), -(ox + cb.x)
+        y0, y1 = -(oy + cb.y + cb.h), -(oy + cb.y)
+        z0, z1 = oz + cb.z, oz + cb.z + cb.d
+        key = textures[m][0]
+        uv = face_uv(u0, v0, cb.w, cb.h, cb.d, size)
+        elems.append({
+            "from": [round(8 + sc * (x0 - ctr[0]), 3), round(8 + sc * (y0 - ctr[1]), 3), round(8 + sc * (z0 - ctr[2]), 3)],
+            "to": [round(8 + sc * (x1 - ctr[0]), 3), round(8 + sc * (y1 - ctr[1]), 3), round(8 + sc * (z1 - ctr[2]), 3)],
+            "faces": {f: {"uv": uv[f], "texture": "#" + key} for f in ("north", "south", "east", "west", "up", "down")}})
+    tex = {v[0]: v[1] for v in textures.values()}
+    tex["particle"] = list(tex.values())[0]
+    model_json = {"parent": "minecraft:block/block", "textures": tex, "elements": elems,
+                  "display": {"gui": {"rotation": [28, 215, 0], "scale": [0.85, 0.85, 0.85]},
+                              "ground": {"scale": [0.5, 0.5, 0.5], "translation": [0, 3, 0]},
+                              "fixed": {"rotation": [0, 180, 0], "scale": [0.75, 0.75, 0.75]},
+                              "thirdperson_righthand": {"rotation": [0, 0, 0], "scale": [0.45, 0.45, 0.45], "translation": [0, 3, 1]},
+                              "firstperson_righthand": {"rotation": [0, -30, 0], "scale": [0.5, 0.5, 0.5], "translation": [1, 2, 0]},
+                              "head": {"rotation": [0, 180, 0], "scale": [1, 1, 1]}}}
+    os.makedirs(os.path.join(A, "models/item"), exist_ok=True)
+    json.dump(model_json, open(os.path.join(A, "models/item", name + ".json"), "w"), indent=1)
+    os.makedirs(os.path.join(A, "items"), exist_ok=True)
+    json.dump({"model": {"type": "minecraft:model", "model": "emero:item/" + name}}, open(os.path.join(A, "items", name + ".json"), "w"))
+print("objets 3D :", len([m for m in MODELS if m not in ("armor-pauld-r", "armor-pauld-l")]))
 print("ok", len(MODELS), "modèles")

@@ -1,6 +1,1 @@
-{
- "model": {
-  "type": "minecraft:model",
-  "model": "emero:item/back_wings"
- }
-}
+{"model": {"type": "minecraft:model", "model": "emero:item/back_wings"}}

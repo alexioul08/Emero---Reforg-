@@ -1,6 +1,1 @@
-{
- "model": {
-  "type": "minecraft:model",
-  "model": "emero:item/emote_dance"
- }
-}
+{"model": {"type": "minecraft:model", "model": "emero:item/emote_dance"}}

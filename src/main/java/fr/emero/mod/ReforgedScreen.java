@@ -817,7 +817,7 @@ public class ReforgedScreen extends Screen {
       }
       if (t.type() == Reforged.RewardType.COSMETIC) {
          Cosmetics.Item c = Cosmetics.byId(t.id());
-         if (c != null) return SLOT_ICON[c.slot().ordinal()];
+         if (c != null) return Cosmetics.physicalItem(c.id());
       }
       return rewardIcon(t.type());
    }
@@ -1188,8 +1188,9 @@ public class ReforgedScreen extends Screen {
          if (this.owns(it.id())) {
             boolean on = worn(this.m.equipped.get(slot.name()), it.id());
             String id = it.id();
-            if (on && slot == Cosmetics.Slot.ARMOR) this.btn("Retirer", 1, rx + rw - 96, y + 8, 70, 18, () -> this.send("rf_equip", id, 0, 0));
-            else if (on) this.btn("Retirer", 1, rx + rw - 96, y + 8, 70, 18, () -> this.send("rf_unequip", slot.name(), 0, 0));
+            if (slot == Cosmetics.Slot.ARMOR) {
+               // l'armure est un objet : on la porte depuis l'inventaire
+            } else if (on) this.btn("Retirer", 1, rx + rw - 96, y + 8, 70, 18, () -> this.send("rf_unequip", slot.name(), 0, 0));
             else this.btn("Équiper", 0, rx + rw - 96, y + 8, 70, 18, () -> this.send("rf_equip", id, 0, 0));
          }
          String fid = it.id();
@@ -1284,7 +1285,7 @@ public class ReforgedScreen extends Screen {
          if (on && anim) Fx.glow(g, rx, y, rw, 34, it.color(), 0.35 + 0.3 * Fx.pulse(now, 1200.0, 0.0), 2);
          Fx.round(g, rx + 6, y + 4, 26, 26, 6, Fx.darken(col, 0.55));
          Fx.outline(g, rx + 6, y + 4, 26, 26, Fx.a(col, 0.9));
-         g.fakeItem(this.icon(SLOT_ICON[this.lSlot]), rx + 11, y + 9);
+         g.fakeItem(this.icon(Cosmetics.physicalItem(it.id())), rx + 11, y + 9);
          String nm = this.fit(it.name(), rw - 190);
          this.t(g, nm, rx + 40, y + 7, own ? TEXT : MUTED);
          StringBuilder stars = new StringBuilder();
@@ -1292,6 +1293,7 @@ public class ReforgedScreen extends Screen {
          this.t(g, stars.toString(), rx + 46 + this.font.width(nm), y + 7, col);
          this.t(g, this.fit(it.blurb(), rw - 150), rx + 40, y + 19, MUTED);
          if (!own) this.tr(g, "niv. " + it.level() + " requis", rx + rw - 28, y + 13, it.level() <= this.m.seasonLevel ? ACC : DIM);
+         else if (slot == Cosmetics.Slot.ARMOR) this.tr(g, "pièce à porter", rx + rw - 28, y + 13, ACC);
          else if (on) this.tr(g, "ÉQUIPÉ", rx + rw - 104, y + 13, ACC);
          boolean fav = this.m.favorites.contains(it.id());
          this.tc(g, "★", rx + rw - 22, 16, y + 13, fav ? GOLD : 0xFF3C5266);
