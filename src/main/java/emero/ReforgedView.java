@@ -53,6 +53,10 @@ public final class ReforgedView {
         /** Cosmétiques équipés : emplacement → identifiant. */
         public final Map<String, String> equipped = new LinkedHashMap<>();
         public int pendingItems;
+        /** Favoris (identifiants), tenues préréglées (EMPLACEMENT=id;…) et quêtes épinglées. */
+        public final Set<String> favorites = new LinkedHashSet<>();
+        public final String[] presets = {"", "", "", ""};
+        public final List<String> pins = new ArrayList<>();
 
         public double seasonFraction() {
             if (seasonLevel >= levels) return 1;
@@ -97,6 +101,9 @@ public final class ReforgedView {
             if (w != null) line(sb, "W", w.id(), w.type().name(), w.name(), id.equals(pp.equippedTitle) ? 1 : 0);
         }
         for (var e : r.locker.equippedAll(p).entrySet()) line(sb, "K", e.getKey().name(), e.getValue());
+        for (String id : r.locker.favorites(p)) line(sb, "V", id);
+        for (int i = 0; i < Locker.PRESETS; i++) if (!r.locker.preset(p, i).isEmpty()) line(sb, "Z", i, r.locker.preset(p, i));
+        for (String id : r.locker.pins(p)) line(sb, "Y", id);
         if (r.locker.pendingCount(p) > 0) line(sb, "I", r.locker.pendingCount(p));
         for (Reforged.HistoryEntry h : pp.history) line(sb, "H", h.seasonId(), h.name(), h.level(), h.xp());
         for (var e : pp.stats.entrySet()) line(sb, "X", e.getKey(), e.getValue());
@@ -154,6 +161,9 @@ public final class ReforgedView {
                 case "T" -> m.tiers.add(new TierRow((int) n(f, 1), en(Reforged.RewardType.class, s(f, 2), Reforged.RewardType.COSMETIC), s(f, 3), s(f, 4), n(f, 5), s(f, 6)));
                 case "W" -> m.owned.add(new OwnedRow(s(f, 1), en(Reforged.RewardType.class, s(f, 2), Reforged.RewardType.COSMETIC), s(f, 3), n(f, 4) == 1));
                 case "K" -> m.equipped.put(s(f, 1), s(f, 2));
+                case "V" -> m.favorites.add(s(f, 1));
+                case "Z" -> { int i = (int) n(f, 1); if (i >= 0 && i < m.presets.length) m.presets[i] = s(f, 2); }
+                case "Y" -> m.pins.add(s(f, 1));
                 case "I" -> m.pendingItems = (int) n(f, 1);
                 case "H" -> m.history.add(new HistoryRow(s(f, 1), s(f, 2), (int) n(f, 3), n(f, 4)));
                 case "X" -> m.stats.put(s(f, 1), n(f, 2));

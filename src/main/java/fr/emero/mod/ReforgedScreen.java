@@ -1379,6 +1379,7 @@ public class ReforgedScreen extends Screen {
 
    // ───────────────────────── Rendu principal ─────────────────────────
    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
+      PinHud.hideNow();
       long now = System.currentTimeMillis();
       if (now - this.lastRefresh > 5000L) {
          this.lastRefresh = now;

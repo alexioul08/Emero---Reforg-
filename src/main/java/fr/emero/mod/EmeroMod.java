@@ -72,6 +72,7 @@ public class EmeroMod {
 
       ticks++;
       if (ticks % 200L == 0L) ReforgedBridge.broadcastCosmetics(e.getServer());
+      if (ticks % 40L == 0L) ReforgedBridge.pinsTick(e.getServer());
       if (ticks % 4L == 0L) {
          ReforgedBridge.auraTick(e.getServer());
       }

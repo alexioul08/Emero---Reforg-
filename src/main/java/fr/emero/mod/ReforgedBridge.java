@@ -158,8 +158,39 @@ final class ReforgedBridge {
       PacketDistributor.sendToAllPlayers(new Net.Cosmetics(sb.toString()), new CustomPacketPayload[0]);
    }
 
+   private static final java.util.Set<java.util.UUID> PIN_SENT = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+   /** Envoie au joueur la progression de ses quêtes épinglées (et retire celles déjà récupérées). */
+   static void sendPins(ServerPlayer p) {
+      if (Service.reforged == null) return;
+      Reforged r = Service.reforged;
+      Reforged.PlayerProgress pp = r.player(p.getUUID());
+      StringBuilder sb = new StringBuilder();
+      for (String id : r.locker.pins(p.getUUID())) {
+         Reforged.Quest q = r.quest(id);
+         if (q == null || pp.claimed.contains(id)) {
+            r.locker.unpin(p.getUUID(), id);
+            continue;
+         }
+         long prog = q.category() == Reforged.Category.COMMUNITY ? r.communityProgress(id) : pp.progress.getOrDefault(id, 0L);
+         sb.append(id).append('\t').append(q.title().replace('\t', ' ').replace('\n', ' ')).append('\t').append(prog).append('\t').append(q.required()).append('\t')
+            .append(pp.completed.contains(id) ? "COMPLETED" : "ACTIVE").append('\n');
+      }
+      boolean any = sb.length() > 0;
+      if (!any && !PIN_SENT.remove(p.getUUID())) return;
+      if (any) PIN_SENT.add(p.getUUID());
+      PacketDistributor.sendToPlayer(p, new Net.Pins(sb.toString()), new CustomPacketPayload[0]);
+   }
+
+   static void pinsTick(net.minecraft.server.MinecraftServer server) {
+      if (Service.reforged == null || server == null) return;
+      for (ServerPlayer q : server.getPlayerList().getPlayers()) sendPins(q);
+   }
+
    static void onLogin(ServerPlayer p) {
       if (Service.reforged == null) return;
+      PIN_SENT.add(p.getUUID());
+      sendPins(p);
       broadcastCosmetics(p.level().getServer());
       deliver(p);
       int q = Service.reforged.unclaimedQuests(p.getUUID());
@@ -275,6 +306,7 @@ final class ReforgedBridge {
       }
 
       if (!o.error() && !open) deliver(p);
+      if (action.equals("rf_pin")) sendPins(p);
       if (action.startsWith("rf_equip") || action.startsWith("rf_unequip")) broadcastCosmetics(p.level().getServer());
       StringBuilder data = new StringBuilder();
       if (open) data.append(ReforgedView.open((int) Math.max(0, Math.min(6, Service.num(r[1])))));

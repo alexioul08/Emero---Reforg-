@@ -19,6 +19,7 @@ public final class Locker {
         EnumMap<Cosmetics.Slot, String> m = equipped.get(p);
         return m == null ? Map.of() : new EnumMap<>(m);
     }
+    public synchronized void clearEquipped(UUID p) { equipped.remove(p); }
     synchronized void equip(UUID p, Cosmetics.Slot s, String id) {
         equipped.computeIfAbsent(p, k -> new EnumMap<>(Cosmetics.Slot.class)).put(s, id);
     }
@@ -26,6 +27,60 @@ public final class Locker {
         EnumMap<Cosmetics.Slot, String> m = equipped.get(p);
         if (m != null) m.remove(s);
     }
+    // ── Favoris, tenues préréglées et quêtes épinglées ──
+    public static final int PRESETS = 4;
+    public static final int MAX_PINS = 3;
+    private final Map<UUID, Set<String>> favorites = new HashMap<>();
+    private final Map<UUID, String[]> presets = new HashMap<>();
+    private final Map<UUID, List<String>> pins = new HashMap<>();
+
+    /** Ajoute ou retire un favori ; renvoie vrai si l'élément est maintenant favori. */
+    public synchronized boolean toggleFavorite(UUID p, String id) {
+        Set<String> f = favorites.computeIfAbsent(p, k -> new LinkedHashSet<>());
+        if (f.remove(id)) return false;
+        f.add(id);
+        return true;
+    }
+    public synchronized Set<String> favorites(UUID p) { Set<String> f = favorites.get(p); return f == null ? Set.of() : new LinkedHashSet<>(f); }
+
+    /** Tenue préréglée n (0..3) sous forme « EMPLACEMENT=id;EMPLACEMENT=id », vide si libre. */
+    public synchronized String preset(UUID p, int n) { String[] a = presets.get(p); return a == null || n < 0 || n >= PRESETS || a[n] == null ? "" : a[n]; }
+    synchronized void setPreset(UUID p, int n, String v) { presets.computeIfAbsent(p, k -> new String[PRESETS])[n] = v; }
+    public synchronized List<String> pins(UUID p) { List<String> l = pins.get(p); return l == null ? List.of() : new ArrayList<>(l); }
+    /** Épingle ou désépingle une quête (3 au maximum) ; renvoie vrai si elle est maintenant épinglée, lève une erreur si la liste est pleine. */
+    public synchronized boolean togglePin(UUID p, String questId) {
+        List<String> l = pins.computeIfAbsent(p, k -> new ArrayList<>());
+        if (l.remove(questId)) return false;
+        if (l.size() >= MAX_PINS) throw new EmeroException("3 quêtes épinglées au maximum : retirez-en une d'abord.");
+        l.add(questId);
+        return true;
+    }
+    public synchronized void unpin(UUID p, String questId) { List<String> l = pins.get(p); if (l != null) l.remove(questId); }
+
+    synchronized void writeExtra(DataOutputStream out) throws IOException {
+        out.writeInt(favorites.size());
+        for (var e : favorites.entrySet()) { out.writeUTF(e.getKey().toString()); out.writeInt(e.getValue().size()); for (String id : e.getValue()) out.writeUTF(id); }
+        out.writeInt(presets.size());
+        for (var e : presets.entrySet()) { out.writeUTF(e.getKey().toString()); for (int i = 0; i < PRESETS; i++) out.writeUTF(e.getValue()[i] == null ? "" : e.getValue()[i]); }
+        out.writeInt(pins.size());
+        for (var e : pins.entrySet()) { out.writeUTF(e.getKey().toString()); out.writeInt(e.getValue().size()); for (String id : e.getValue()) out.writeUTF(id); }
+    }
+
+    static void readExtra(DataInput in, Locker l) throws IOException {
+        for (int i = bounded(in.readInt()); i > 0; i--) {
+            UUID p = UUID.fromString(in.readUTF());
+            for (int j = bounded(in.readInt()); j > 0; j--) l.toggleFavorite(p, in.readUTF());
+        }
+        for (int i = bounded(in.readInt()); i > 0; i--) {
+            UUID p = UUID.fromString(in.readUTF());
+            for (int j = 0; j < PRESETS; j++) { String v = in.readUTF(); if (!v.isEmpty()) l.setPreset(p, j, v); }
+        }
+        for (int i = bounded(in.readInt()); i > 0; i--) {
+            UUID p = UUID.fromString(in.readUTF());
+            for (int j = bounded(in.readInt()); j > 0; j--) { String id = in.readUTF(); try { l.togglePin(p, id); } catch (EmeroException ignored) { /* au-delà de 3 */ } }
+        }
+    }
+
     synchronized void enqueue(UUID p, Cosmetics.Grant g) { pending.computeIfAbsent(p, k -> new ArrayList<>()).add(g); }
 
     /** Retire et renvoie les objets en attente. À n'appeler que si le serveur va les remettre (voir {@link #restore}). */

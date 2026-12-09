@@ -39,6 +39,7 @@ final class EmoteScreen extends Screen {
 
    @Override
    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
+      PinHud.hideNow();
       Fx.round(g, this.width / 2 - 110, this.height / 2 - 84, 220, 190, 10, 0xD0101820);
       g.text(this.font, "Emotes — cliquez pour jouer", this.width / 2 - this.font.width("Emotes — cliquez pour jouer") / 2, this.height / 2 - 74, 0xFF7CF5C2);
       super.extractRenderState(g, mx, my, pt);

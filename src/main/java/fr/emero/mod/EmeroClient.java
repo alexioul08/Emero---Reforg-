@@ -42,6 +42,7 @@ public class EmeroClient {
 
    private void registerLayers(RegisterGuiLayersEvent e) {
       e.registerAboveAll(Identifier.fromNamespaceAndPath("emero", "xp_hud"), EmeroHud::render);
+      e.registerAboveAll(Identifier.fromNamespaceAndPath("emero", "pin_hud"), PinHud::render);
    }
 
    private void registerModelLayers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterLayerDefinitions e) {

@@ -272,5 +272,32 @@ public final class ReforgedV2Tests {
         check(ids == Cosmetics.all().size() && ids >= 20, "catalogue : identifiants uniques");
         ReforgedView.Model m = ReforgedView.parse(ReforgedView.build(r, eco, p, NOW, "", false, Set.of()));
         check(m.equipped.get("FRAME").equals("cos:frame-bronze"), "K : équipement transmis au client");
+        // Favoris, tenues préréglées, quêtes épinglées
+        check(r.toggleFavorite(p, "cos:aura-ember") && !r.toggleFavorite(p, "cos:aura-ember") && r.toggleFavorite(p, "cos:frame-bronze"), "favori : ajout puis retrait");
+        boolean badFav = false;
+        try { r.toggleFavorite(p, "cos:nimporte"); } catch (EmeroException ex) { badFav = true; }
+        check(badFav, "favori inconnu refusé");
+        r.equipCosmetic(p, "cos:aura-ember");
+        r.savePreset(p, 1);
+        r.unequipSlot(p, "AURA"); r.unequipSlot(p, "FRAME");
+        check(r.loadPreset(p, 1) == 2 && r.locker.equipped(p, Cosmetics.Slot.AURA).equals("cos:aura-ember") && r.locker.equipped(p, Cosmetics.Slot.FRAME).equals("cos:frame-bronze"), "tenue préréglée remise");
+        boolean emptyPreset = false;
+        try { r.loadPreset(p, 3); } catch (EmeroException ex) { emptyPreset = true; }
+        check(emptyPreset, "tenue vide refusée");
+        r.addQuest(new Reforged.Quest("pin-a", "A", Reforged.Category.SPECIAL, Reforged.Activity.FISH, "*", 1, 10, 10, false));
+        r.addQuest(new Reforged.Quest("pin-b", "B", Reforged.Category.SPECIAL, Reforged.Activity.FISH, "*", 1, 10, 10, false));
+        r.addQuest(new Reforged.Quest("pin-c", "C", Reforged.Category.SPECIAL, Reforged.Activity.FISH, "*", 1, 10, 10, false));
+        r.addQuest(new Reforged.Quest("pin-d", "D", Reforged.Category.SPECIAL, Reforged.Activity.FISH, "*", 1, 10, 10, false));
+        r.togglePin(p, "pin-a"); r.togglePin(p, "pin-b"); r.togglePin(p, "pin-c");
+        boolean fullPins = false;
+        try { r.togglePin(p, "pin-d"); } catch (EmeroException ex) { fullPins = true; }
+        check(fullPins && r.locker.pins(p).size() == 3, "3 quêtes épinglées au maximum");
+        java.nio.file.Path f2 = java.nio.file.Files.createTempFile("reforged", ".dat");
+        r.save(f2);
+        Reforged back2 = Reforged.load(f2);
+        check(back2.locker.favorites(p).contains("cos:frame-bronze") && back2.locker.preset(p, 1).contains("AURA=cos:aura-ember") && back2.locker.pins(p).equals(java.util.List.of("pin-a", "pin-b", "pin-c")), "favoris, tenues et épingles persistants");
+        java.nio.file.Files.deleteIfExists(f2);
+        ReforgedView.Model m2 = ReforgedView.parse(ReforgedView.build(r, eco, p, NOW, "", false, Set.of()));
+        check(m2.favorites.contains("cos:frame-bronze") && !m2.presets[1].isEmpty() && m2.pins.size() == 3, "V, Z, Y : transmis au client");
     }
 }

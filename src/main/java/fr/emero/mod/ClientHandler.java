@@ -38,6 +38,10 @@ final class ClientHandler {
       }
    }
 
+   static void onPins(Net.Pins p, IPayloadContext ctx) {
+      PinHud.receive(p.data());
+   }
+
    static void onState(Net.State state, IPayloadContext ctx) {
       EmeroScreen.receive(state.open(), state.data());
    }

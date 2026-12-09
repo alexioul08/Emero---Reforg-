@@ -16,7 +16,7 @@ import java.util.*;
 public final class Reforged {
     private static final int MAGIC = 0x454D5251; // EMRQ
     /** v1 : première tranche (sans paliers). v2 : paliers, cosmétiques, historique, audit, quêtes enrichies. */
-    private static final int VERSION = 3;
+    private static final int VERSION = 4;
     public static final int DEFAULT_SEASON_DAYS = 56;
     public static final int DEFAULT_SEASON_LEVELS = 50;
     public static final long DEFAULT_XP_PER_LEVEL = 100;
@@ -440,6 +440,46 @@ public final class Reforged {
         locker.equip(playerId, it.slot(), id);
     }
 
+    /** Enregistre la tenue actuellement portée dans la tenue préréglée n (0..3). */
+    public synchronized void savePreset(UUID p, int n) {
+        if (n < 0 || n >= Locker.PRESETS) throw new EmeroException("Tenue inconnue.");
+        StringBuilder sb = new StringBuilder();
+        for (var e : locker.equippedAll(p).entrySet()) { if (sb.length() > 0) sb.append(';'); sb.append(e.getKey().name()).append('=').append(e.getValue()); }
+        locker.setPreset(p, n, sb.toString());
+    }
+
+    /** Remet la tenue préréglée n ; ce qui n'est plus possédé est ignoré. Renvoie le nombre d'éléments remis. */
+    public synchronized int loadPreset(UUID p, int n) {
+        if (n < 0 || n >= Locker.PRESETS) throw new EmeroException("Tenue inconnue.");
+        String v = locker.preset(p, n);
+        if (v.isEmpty()) throw new EmeroException("Cette tenue est vide : équipez vos cosmétiques puis enregistrez-la.");
+        locker.clearEquipped(p);
+        int applied = 0;
+        for (String part : v.split(";")) {
+            int eq = part.indexOf('=');
+            if (eq < 0) continue;
+            Cosmetics.Slot slot;
+            try { slot = Cosmetics.Slot.valueOf(part.substring(0, eq)); } catch (IllegalArgumentException e) { continue; }
+            java.util.List<String> keep = new java.util.ArrayList<>();
+            for (String id : part.substring(eq + 1).split(",")) {
+                Cosmetics.Item it = Cosmetics.byId(id);
+                if (it != null && it.slot() == slot && player(p).owned.contains(id)) keep.add(id);
+            }
+            if (!keep.isEmpty()) { locker.equip(p, slot, String.join(",", keep)); applied += keep.size(); }
+        }
+        return applied;
+    }
+
+    public synchronized boolean toggleFavorite(UUID p, String id) {
+        if (Cosmetics.byId(id) == null) throw new EmeroException("Cosmétique inconnu.");
+        return locker.toggleFavorite(p, id);
+    }
+
+    public synchronized boolean togglePin(UUID p, String questId) {
+        if (quests.get(questId) == null) throw new EmeroException("Quête inconnue.");
+        return locker.togglePin(p, questId);
+    }
+
     public synchronized boolean owns(UUID playerId, String id) { return player(playerId).owned.contains(id); }
 
     public synchronized void unequipSlot(UUID playerId, String slot) {
@@ -534,7 +574,8 @@ public final class Reforged {
             writeSet(out, rewardReceipts);
             out.writeInt(audit.size());
             for (AuditEntry a : audit) { out.writeLong(a.time()); out.writeUTF(a.who()); out.writeUTF(a.action()); out.writeUTF(a.detail()); }
-            locker.write(out); // même fichier : une réclamation et ses objets vanilla sont sauvegardés ensemble
+            locker.write(out);
+            locker.writeExtra(out); // même fichier : une réclamation et ses objets vanilla sont sauvegardés ensemble
         }
         try { Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE); }
         catch (AtomicMoveNotSupportedException ex) { Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING); }
@@ -546,7 +587,7 @@ public final class Reforged {
             int version = in.readInt();
             Reforged r;
             if (version == 1) r = loadV1(in);
-            else if (version == 2 || version == VERSION) { r = loadV2(in); if (version == VERSION) Locker.read(in, r.locker); }
+            else if (version >= 2 && version <= VERSION) { r = loadV2(in); if (version >= 3) Locker.read(in, r.locker); if (version >= 4) Locker.readExtra(in, r.locker); }
             else throw new IOException("Version Reforgé non prise en charge : " + version);
             if (in.read() != -1) throw new IOException("Données surnuméraires dans le fichier Reforgé");
             return r;

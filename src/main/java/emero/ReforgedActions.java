@@ -25,6 +25,10 @@ public final class ReforgedActions {
                 case "rf_tierall" -> claimAll(r, eco, player, now);
                 case "rf_equip" -> { r.equipCosmetic(player, arg); yield Outcome.ok("Équipé : " + Cosmetics.byId(arg).name() + "."); }
                 case "rf_unequip" -> { r.unequipSlot(player, arg); yield Outcome.ok("Emplacement libéré."); }
+                case "rf_preset_save" -> { r.savePreset(player, (int) a); yield Outcome.ok("Tenue " + (a + 1) + " enregistrée."); }
+                case "rf_preset_load" -> { int n = r.loadPreset(player, (int) a); yield Outcome.ok("Tenue " + (a + 1) + " équipée (" + n + " élément" + (n > 1 ? "s" : "") + ")."); }
+                case "rf_fav" -> Outcome.ok(r.toggleFavorite(player, arg) ? "Ajouté aux favoris." : "Retiré des favoris.");
+                case "rf_pin" -> Outcome.ok(r.togglePin(player, arg) ? "Quête épinglée à l'écran." : "Quête désépinglée.");
                 case "rf_title" -> { r.equipTitle(player, arg); yield Outcome.ok(arg.isEmpty() ? "Titre retiré." : "Titre équipé."); }
                 default -> action.startsWith("rf_a_") ? admin(r, eco, adminName, admin, action, arg, a, b, now) : Outcome.err("Action inconnue.");
             };

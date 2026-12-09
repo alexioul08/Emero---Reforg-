@@ -27,6 +27,7 @@ public final class Net {
       r.playToClient(Net.Hud.TYPE, Net.Hud.CODEC, ClientHandler::onHud);
       r.playToClient(Net.Reforge.TYPE, Net.Reforge.CODEC, ClientHandler::onReforge);
       r.playToClient(Net.Emote.TYPE, Net.Emote.CODEC, ClientHandler::onEmote);
+      r.playToClient(Net.Pins.TYPE, Net.Pins.CODEC, ClientHandler::onPins);
       r.playToClient(Net.Cosmetics.TYPE, Net.Cosmetics.CODEC, ClientHandler::onCosmetics);
    }
 
@@ -114,6 +115,18 @@ public final class Net {
       public static final Type<Net.Emote> TYPE = new Type(Identifier.fromNamespaceAndPath("emero", "emote"));
       public static final StreamCodec<RegistryFriendlyByteBuf, Net.Emote> CODEC = StreamCodec.composite(
          ByteBufCodecs.STRING_UTF8, Net.Emote::player, ByteBufCodecs.STRING_UTF8, Net.Emote::id, Net.Emote::new
+      );
+
+      public Type<? extends CustomPacketPayload> type() {
+         return TYPE;
+      }
+   }
+
+   /** Quêtes épinglées du joueur : lignes « id \t titre \t progression \t requis \t état ». */
+   public record Pins(String data) implements CustomPacketPayload {
+      public static final Type<Net.Pins> TYPE = new Type(Identifier.fromNamespaceAndPath("emero", "pins"));
+      public static final StreamCodec<RegistryFriendlyByteBuf, Net.Pins> CODEC = StreamCodec.composite(
+         ByteBufCodecs.STRING_UTF8, Net.Pins::data, Net.Pins::new
       );
 
       public Type<? extends CustomPacketPayload> type() {

@@ -2209,6 +2209,7 @@ public class EmeroScreen extends Screen {
    }
 
    public void extractRenderState(GuiGraphicsExtractor g, int mx, int my, float pt) {
+      PinHud.hideNow();
       long now = System.currentTimeMillis();
       if (now - this.lastRefresh > 4000L) {
          this.lastRefresh = now;
