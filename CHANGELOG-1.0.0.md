@@ -33,3 +33,11 @@ Repartir de zéro côté nom et version : nom affiché « Émero Reforgé », ve
 - Le personnage du casier est une silhouette stylisée dessinée en blocs, **pas votre skin** : l'affichage du vrai skin demande une API de rendu d'entité que je n'ai pas pu vérifier.
 
 - Dépendance mise à jour vers NeoForge 26.3.0.119 (Minecraft 26.3 inchangé). Le changement de version n'a pas pu être compilé ici : un build réel peut révéler des changements d'API.
+
+## Interface harmonisée et nouvelles fonctions
+- Barre latérale commune (Accueil, Quêtes, Pass, Casier, Profil, Économie, Admin) avec icônes, pastilles de notification et en-tête de page identique partout ; réduite aux icônes sur petite fenêtre.
+- Casier : favoris (★), filtres (Tous / Favoris / Débloqués / À débloquer), 4 tenues préréglées (enregistrer / équiper en un clic).
+- Quêtes : bouton « Suivre » ; jusqu'à 3 quêtes épinglées affichées à l'écran avec leur progression (masquées quand un écran Émero est ouvert).
+- Pass : « Tout récupérer » (déjà présent).
+- Sauvegarde Reforgé passée en version 4 (les versions 1 à 3 se chargent toujours) ; 97 vérifications du moteur passent.
+- Non vérifié en jeu : mise en page de la barre latérale, du casier et du suivi à l'écran (aucune capture possible).
