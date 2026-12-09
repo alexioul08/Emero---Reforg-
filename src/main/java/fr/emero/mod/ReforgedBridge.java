@@ -286,6 +286,26 @@ final class ReforgedBridge {
       }
    }
 
+   /** Clic droit sur un cosmétique physique : le débloque si besoin, puis le porte ou le retire. */
+   static void useToken(ServerPlayer p, String cosId) {
+      Reforged r = Service.reforged;
+      Cosmetics.Item it = Cosmetics.byId(cosId);
+      if (r == null || it == null) return;
+      java.util.UUID u = p.getUUID();
+      r.grantCosmetic(u, cosId);
+      String cur = r.locker.equipped(u, it.slot());
+      boolean on = java.util.Arrays.asList(cur.split(",")).contains(cosId);
+      if (on) {
+         r.unequipSlot(u, it.slot().name());
+         p.sendSystemMessage(Component.literal("§6[Émero] " + it.name() + " retiré."));
+      } else {
+         r.equipCosmetic(u, cosId);
+         p.sendSystemMessage(Component.literal("§a[Émero] " + it.name() + " porté §7(clic droit à nouveau pour le retirer)."));
+         if (it.slot() == Cosmetics.Slot.EMOTE) emote(p, cosId);
+      }
+      broadcastCosmetics(p.level().getServer());
+   }
+
    static void handleRequest(ServerPlayer p, String[] r) {
       if (r[0].equals("rf_emote")) {
          emote(p, r[1]);

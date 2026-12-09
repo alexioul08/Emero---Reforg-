@@ -1,1 +1,8 @@
-{"values":["emero:bank_terminal"]}
+{
+ "values": [
+  "emero:bank_terminal",
+  "emero:emerald_bricks",
+  "emero:polished_emerald",
+  "emero:emerald_lamp"
+ ]
+}

@@ -40,6 +40,17 @@ public final class Cosmetics {
     private static final Map<Integer, Grant> GRANTS = new HashMap<>();
     public static final List<Relic> RELICS;
 
+    /** Identifiant de l'objet physique qui correspond au cosmétique : un jeton à porter, ou une pièce de l'armure d'Émero. */
+    public static String physicalItem(String cosId) {
+        return switch (cosId) {
+            case "cos:armor-helm" -> "emero:emero_helmet";
+            case "cos:armor-chest" -> "emero:emero_chestplate";
+            case "cos:armor-legs" -> "emero:emero_leggings";
+            case "cos:armor-boots" -> "emero:emero_boots";
+            default -> "emero:" + cosId.substring(cosId.indexOf(':') + 1).replace('-', '_');
+        };
+    }
+
     private static void add(String id, Slot s, String name, int rarity, int level, int color, String blurb) {
         Item it = new Item("cos:" + id, s, name, rarity, level, color, blurb);
         BY_ID.put(it.id(), it);

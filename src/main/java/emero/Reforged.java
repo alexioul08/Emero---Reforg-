@@ -397,6 +397,9 @@ public final class Reforged {
         if (r.type() == RewardType.ITEM) {
             Cosmetics.Grant g = Cosmetics.parseGrant(r.id());
             if (g != null) locker.enqueue(playerId, g);
+        } else if (r.type() == RewardType.COSMETIC && Cosmetics.byId(r.id()) != null) {
+            // Le cosmétique existe aussi en objet physique (jeton à porter, ou pièce d'armure d'Émero).
+            locker.enqueue(playerId, new Cosmetics.Grant(Cosmetics.physicalItem(r.id()), 1));
         }
         return new ClaimResult(true, lvl, lvl, r.type() == RewardType.EMERALDS ? r.amount() : 0, 0, r);
     }
@@ -478,6 +481,12 @@ public final class Reforged {
     public synchronized boolean togglePin(UUID p, String questId) {
         if (quests.get(questId) == null) throw new EmeroException("Quête inconnue.");
         return locker.togglePin(p, questId);
+    }
+
+    /** Débloque un cosmétique (utilisé quand un joueur utilise l'objet physique correspondant). */
+    public synchronized void grantCosmetic(UUID playerId, String id) {
+        if (Cosmetics.byId(id) == null) throw new EmeroException("Cosmétique inconnu.");
+        player(playerId).owned.add(id);
     }
 
     public synchronized boolean owns(UUID playerId, String id) { return player(playerId).owned.contains(id); }

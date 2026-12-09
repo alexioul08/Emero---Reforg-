@@ -1,0 +1,14 @@
+{
+ "layers": {
+  "humanoid": [
+   {
+    "texture": "emero:emero"
+   }
+  ],
+  "humanoid_leggings": [
+   {
+    "texture": "emero:emero"
+   }
+  ]
+ }
+}

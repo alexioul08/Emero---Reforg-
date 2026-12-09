@@ -34,6 +34,7 @@ public class EmeroMod {
 
    public EmeroMod(IEventBus modBus) {
       EmeroBlocks.register(modBus);
+      EmeroItems.register(modBus);
       modBus.addListener(Net::register);
       modBus.addListener(EmeroMod::onCreativeTab);
       NeoForge.EVENT_BUS.register(this);
@@ -73,6 +74,7 @@ public class EmeroMod {
       ticks++;
       if (ticks % 200L == 0L) ReforgedBridge.broadcastCosmetics(e.getServer());
       if (ticks % 40L == 0L) ReforgedBridge.pinsTick(e.getServer());
+      if (ticks % 40L == 0L) EmeroItems.amuletTick(e.getServer());
       if (ticks % 4L == 0L) {
          ReforgedBridge.auraTick(e.getServer());
       }

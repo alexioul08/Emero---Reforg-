@@ -246,7 +246,10 @@ public final class ReforgedV2Tests {
         long before = eco.balance(p);
         r.claimAllTiers(p, NOW, eco);
         var items = r.locker.drain(p);
-        check(items.size() == 3 && items.get(0).itemId().equals("minecraft:bread") && items.get(1).itemId().equals("minecraft:iron_ingot") && items.get(2).itemId().equals("minecraft:golden_carrot"), "objets vanilla mis en attente (niveaux 2, 7 et 12)");
+        var vanilla = items.stream().filter(g -> g.itemId().startsWith("minecraft:")).toList();
+        check(vanilla.size() == 3 && vanilla.get(0).itemId().equals("minecraft:bread") && vanilla.get(1).itemId().equals("minecraft:iron_ingot") && vanilla.get(2).itemId().equals("minecraft:golden_carrot"), "objets vanilla mis en attente (niveaux 2, 7 et 12)");
+        check(items.stream().filter(g -> g.itemId().startsWith("emero:")).map(Cosmetics.Grant::itemId).toList().equals(java.util.List.of("emero:aura_ember", "emero:emote_wave", "emero:frame_bronze")), "cosmétiques du Pass aussi remis en objets physiques");
+        check(Cosmetics.physicalItem("cos:armor-chest").equals("emero:emero_chestplate") && Cosmetics.physicalItem("cos:cape-dusk").equals("emero:cape_dusk"), "correspondance cosmétique → objet");
         check(r.locker.drain(p).isEmpty() && r.claimAllTiers(p, NOW, eco).isEmpty(), "objets remis une seule fois, pas de doublon");
         check(r.player(p).owned.stream().noneMatch(id -> Cosmetics.parseGrant(id) != null), "les objets vanilla ne polluent pas la liste des cosmétiques");
         boolean refused = false;
