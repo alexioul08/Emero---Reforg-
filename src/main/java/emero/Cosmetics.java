@@ -77,6 +77,20 @@ public final class Cosmetics {
         add("back-wings", Slot.BACKPACK, "Ailes d'émeraude", 3, 46, 0xFF5CE6C8, "Des ailes translucides.");
         add("armor-legs", Slot.ARMOR, "Jambières d'Émero", 2, 47, 0xFF35E6A1, "Pièce 3/4 de l'armure d'Émero.");
         add("aura-royal", Slot.AURA, "Aura royale", 3, 48, 0xFFFFD166, "Un halo d'or pur.");
+        add("hat-wizard", Slot.HAT, "Chapeau de sorcier", 0, 4, 0xFF7A5CE0, "Étoilé, pointu, un peu magique.");
+        add("back-quiver", Slot.BACKPACK, "Carquois d'archer", 0, 8, 0xFFB5834F, "Quatre flèches toujours prêtes.");
+        add("hat-leaf", Slot.HAT, "Couronne de feuilles", 0, 11, 0xFF6BC24F, "Cueillie au cœur de la forêt.");
+        add("back-miner", Slot.BACKPACK, "Sac de mineur", 0, 14, 0xFF8C6A3C, "Une lampe et une pioche accrochées.");
+        add("hat-pirate", Slot.HAT, "Tricorne de pirate", 1, 18, 0xFF2A2222, "Tête de mort et galon d'or.");
+        add("cape-flame", Slot.CAPE, "Cape de flammes", 1, 20, 0xFFFF7A1A, "Un dégradé de braise vers l'or.");
+        add("hat-viking", Slot.HAT, "Casque viking", 1, 24, 0xFF9AA0B0, "Deux cornes, zéro peur.");
+        add("back-bat", Slot.BACKPACK, "Ailes de chauve-souris", 1, 25, 0xFF8C3C82, "Des ailes de nuit membraneuses.");
+        add("hat-tophat", Slot.HAT, "Haut-de-forme", 1, 28, 0xFFA01E28, "L'élégance avant tout.");
+        add("cape-royal", Slot.CAPE, "Cape royale", 2, 30, 0xFF961430, "Pourpre doublée d'hermine.");
+        add("back-jetpack", Slot.BACKPACK, "Réacteur dorsal", 2, 34, 0xFF46C8E6, "Deux réservoirs et des flammes.");
+        add("cape-cosmos", Slot.CAPE, "Cape du cosmos", 3, 35, 0xFF78DCFF, "Un ciel étoilé à porter.");
+        add("hat-halo", Slot.HAT, "Halo céleste", 3, 40, 0xFFFFEEA0, "Un anneau de lumière flottant.");
+        add("back-dragon", Slot.BACKPACK, "Ailes de dragon", 3, 44, 0xFFFC821E, "Membranes de feu et os de dragon.");
         add("armor-boots", Slot.ARMOR, "Bottes d'Émero", 2, 49, 0xFF35E6A1, "Pièce 4/4 de l'armure d'Émero.");
 
         // Objets vanilla offerts par le Pass (niveau → objet).

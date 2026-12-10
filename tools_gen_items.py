@@ -130,7 +130,7 @@ def item_json(name, parent="minecraft:item/generated"):
 for cid, slot, nm, rar, lvl, colh, blurb in COS:
     if slot == "ARMOR": continue
     name = cid.replace("-", "_")
-    fn = DRAW.get(cid) or SLOTDRAW.get(slot)
+    fn = DRAW.get(cid) or SLOTDRAW.get(slot) or (hat_explorer if slot == "HAT" else satchel)
     fn(int(colh, 16)).save(f"{A}/textures/item/{name}.png")
     item_json(name)
     lang_fr[f"item.emero.{name}"] = nm

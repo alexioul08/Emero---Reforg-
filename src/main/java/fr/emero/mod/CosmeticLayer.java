@@ -127,7 +127,7 @@ final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
                rot("seg" + i, total / 4.0F + wob * i * 0.5F, 0.0F, side / 4.0F);
             }
             for (int j = 0; j < 3; j++) rot("tail" + j, Mth.sin(t * 0.11F + j) * 0.08F, 0.0F, 0.0F);
-         } else if (id.equals("back-wings")) {
+         } else if (id.equals("back-wings") || id.equals("back-bat") || id.equals("back-dragon")) {
             float flap = Mth.sin(t * 0.14F) * 0.10F + (s.isCrouching ? 0.25F : 0.0F);
             rot("wingL", 0.0F, -flap * 0.6F, -flap);
             rot("wingR", 0.0F, flap * 0.6F, flap);
@@ -136,6 +136,18 @@ final class CosmeticLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
                rot("fL" + i, 0.0F, 0.0F, -r);
                rot("fR" + i, 0.0F, 0.0F, r);
             }
+         } else if (id.equals("back-jetpack")) {
+            for (String n : new String[]{"flameL", "flameR"}) {
+               rot(n, 0.0F, 0.0F, Mth.sin(t * 0.9F + n.length()) * 0.08F);
+               off(n, 0.0F, Mth.sin(t * 1.3F) * 0.5F, 0.0F);
+            }
+         } else if (id.equals("back-miner")) {
+            rot("lamp", Mth.sin(t * 0.1F) * 0.1F, 0.0F, Mth.cos(t * 0.08F) * 0.08F);
+         } else if (id.equals("hat-halo")) {
+            off("halo", 0.0F, Mth.sin(t * 0.08F) * 0.6F, 0.0F);
+            rot("halo", 0.0F, t * 0.03F, 0.0F);
+         } else if (id.equals("hat-wizard")) {
+            rot("tip", Mth.sin(t * 0.1F) * 0.12F, 0.0F, Mth.cos(t * 0.08F) * 0.12F);
          } else if (id.equals("back-satchel")) {
             rot("lantern", Mth.sin(t * 0.1F) * 0.12F, 0.0F, Mth.cos(t * 0.08F) * 0.10F);
          } else if (id.equals("emote-wave")) {

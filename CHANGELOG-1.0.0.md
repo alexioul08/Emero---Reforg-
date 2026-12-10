@@ -41,3 +41,6 @@ Repartir de zéro côté nom et version : nom affiché « Émero Reforgé », ve
 - Pass : « Tout récupérer » (déjà présent).
 - Sauvegarde Reforgé passée en version 4 (les versions 1 à 3 se chargent toujours) ; 97 vérifications du moteur passent.
 - Non vérifié en jeu : mise en page de la barre latérale, du casier et du suivi à l'écran (aucune capture possible).
+
+## 14 nouvelles récompenses 3D du Pass
+Chapeaux (sorcier, viking, halo, haut-de-forme, couronne de feuilles, tricorne), capes (flammes, royale, cosmos), dos (ailes de chauve-souris et de dragon, réacteur, carquois, sac de mineur). Chacune est un objet physique 3D, porté en jeu, collectionnable et disponible en créatif.

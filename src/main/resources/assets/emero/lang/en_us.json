@@ -39,5 +39,19 @@
  "itemGroup.emero.cosmetics": "Émero · Cosmetics",
  "itemGroup.emero.blocks": "Émero · Blocks",
  "itemGroup.emero.effects": "Émero · Effects",
- "itemGroup.emero.gear": "Émero · Armor & tools"
+ "itemGroup.emero.gear": "Émero · Armor & tools",
+ "item.emero.hat_wizard": "Chapeau de sorcier",
+ "item.emero.back_quiver": "Carquois d'archer",
+ "item.emero.hat_leaf": "Couronne de feuilles",
+ "item.emero.back_miner": "Sac de mineur",
+ "item.emero.hat_pirate": "Tricorne de pirate",
+ "item.emero.cape_flame": "Cape de flammes",
+ "item.emero.hat_viking": "Casque viking",
+ "item.emero.back_bat": "Ailes de chauve-souris",
+ "item.emero.hat_tophat": "Haut-de-forme",
+ "item.emero.cape_royal": "Cape royale",
+ "item.emero.back_jetpack": "Réacteur dorsal",
+ "item.emero.cape_cosmos": "Cape du cosmos",
+ "item.emero.hat_halo": "Halo céleste",
+ "item.emero.back_dragon": "Ailes de dragon"
 }

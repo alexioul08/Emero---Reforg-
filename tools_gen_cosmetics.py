@@ -78,7 +78,7 @@ p.append(Part("feather", "hat", (4.9, -10.6, -0.5, 0.0, 0.0, 0.55), [
 
 
 # ───────────── Capes : 4 segments + plis, pivot en haut ─────────────
-def cape(mid, base, tip, trim, widths, collar_color, brooch, stars=False, tails=False):
+def cape(mid, base, tip, trim, widths, collar_color, brooch, stars=False, tails=False, tail_pat="stars"):
     p = model(mid)
     parent = None
     for i in range(4):
@@ -99,7 +99,7 @@ def cape(mid, base, tip, trim, widths, collar_color, brooch, stars=False, tails=
     if tails:
         for j, (xx, ln) in enumerate([(-2.6, 3.0), (-0.8, 5.0), (1.0, 3.5)]):
             p.append(Part("tail%d" % j, "seg4", (0, 4, 0.0, 0.06 * (j + 1), 0, 0), [
-                Cube(xx, 0, 0.1, 1.9, ln, 1.0, tip, 0, "stars", tip)]))
+                Cube(xx, 0, 0.1, 1.9, ln, 1.0, tip, 0, tail_pat, tip)]))
     p.append(Part("collar", None, cubes=[
         Cube(-6, -0.7, -3, 12, 2.2, 6, collar_color, 0.05, "noise"),
         Cube(-6.1, 1.1, -3.1, 12.2, 0.5, 6.2, trim, 0, "noise"),
@@ -249,6 +249,144 @@ for i, col in enumerate([(255, 143, 184), (110, 220, 255), (255, 226, 110)]):
         Cube(-1.4, 0, -0.5, 2.8, 2.0, 1.0, col, 0, "facet"),
         Cube(0.5, -5, -0.4, 0.9, 5.2, 0.8, col),
         Cube(0.5, -5, -0.4, 2.6, 1.1, 0.8, col)]))
+
+# ═════════════ Nouveaux cosmétiques du Pass ═════════════
+# ── Chapeau de sorcier ──
+p = model("hat-wizard")
+NAVY = (46, 36, 120); VIO = (130, 70, 190)
+p.append(Part("hat", None, cubes=[
+    Cube(-7, -9, -7, 14, 1, 14, NAVY, 0, "stars"),
+    Cube(-4.5, -12, -4.5, 9, 3, 9, NAVY, 0, "stars"),
+    Cube(-3.5, -15, -3.5, 7, 3, 7, (70, 50, 150), 0, "stars"),
+    Cube(-2.5, -18, -2.5, 5, 3, 5, (100, 60, 170), 0, "stars"),
+    Cube(-4.9, -10.6, -4.9, 9.8, 1.6, 9.8, GOLD, 0, "noise"),
+    Cube(-1.3, -10.5, -5.4, 2.6, 1.4, 0.6, GOLD_L, 0, "facet"),
+]))
+p.append(Part("tip", None, (0, -18, 0, 0, 0, 0.0), [
+    Cube(-1.6, -3, -1.6, 3.2, 3, 3.2, VIO, 0, "stars"), Cube(-0.9, -5.6, -0.9, 1.8, 2.6, 1.8, (170, 110, 230), 0, "stars"),
+    Cube(-0.5, -7.2, -0.5, 1, 1.6, 1, GOLD_L, 0, "facet")]))
+
+# ── Casque viking ──
+p = model("hat-viking")
+IRON = (150, 156, 168); BONE = (236, 226, 200)
+cs = [Cube(-4.6, -10.5, -4.6, 9.2, 3, 9.2, IRON, 0, "noise"), Cube(-4.9, -8.7, -4.9, 9.8, 1.2, 9.8, (110, 84, 40), 0, "stitch"),
+      Cube(-0.8, -8, -5.2, 1.6, 4.5, 0.8, IRON, 0, "noise"), Cube(-1, -10.8, -4.9, 2, 1, 9.8, (100, 106, 118), 0, "noise")]
+for sg in (1, -1):
+    x = lambda a, wd: (a if sg > 0 else -(a + wd))
+    cs += [Cube(x(4.6, 2), -9.5, -1, 2, 2, 2, BONE, 0, "noise"), Cube(x(6.1, 2), -11.5, -1, 2, 3, 2, BONE, 0, "noise"),
+           Cube(x(7.3, 1.6), -14.5, -0.8, 1.6, 3.4, 1.6, (250, 242, 220), 0, "noise")]
+p.append(Part("helm", None, cubes=cs))
+
+# ── Halo céleste ──
+p = model("hat-halo")
+ring = []
+for k in range(12):
+    a = k * math.pi / 6
+    ring.append(Cube(5 * math.cos(a) - 1.2, -0.45, 5 * math.sin(a) - 1.2, 2.4, 0.9, 2.4, (255, 238, 160), 0, "noise"))
+p.append(Part("halo", None, (0, -13, 0, 0, 0, 0), ring + [Cube(x, -1.6, z, 0.8, 0.8, 0.8, (255, 255, 240)) for x, z in [(-6, 0), (5.2, 0), (0, -6), (0, 5.2)]]))
+
+# ── Haut-de-forme ──
+p = model("hat-tophat")
+p.append(Part("hat", None, cubes=[
+    Cube(-6, -9, -6, 12, 1, 12, (30, 30, 36), 0, "noise"), Cube(-4.5, -17, -4.5, 9, 8, 9, (36, 36, 44), 0, "noise"),
+    Cube(-4.7, -11, -4.7, 9.4, 2, 9.4, (160, 30, 40), 0, "stitch"), Cube(-1, -10.6, -5.2, 2, 1.4, 0.5, GOLD, 0, "facet"),
+    Cube(-2.6, -16.4, -4.8, 1.2, 5, 0.3, (90, 90, 108), 0, "noise"), Cube(-4.6, -17.6, -4.6, 9.2, 0.7, 9.2, (22, 22, 28), 0, "noise")]))
+
+# ── Couronne de feuilles ──
+p = model("hat-leaf")
+cs = [Cube(-4.8, -9.6, -4.8, 9.6, 1.2, 9.6, (60, 110, 50), 0, "noise")]
+for i, xx in enumerate([-4.6, -2.3, 0, 2.3, 4.0]):
+    hh = 3.2 + (i % 3) * 0.9
+    cs += [Cube(xx, -9.6 - hh, -5.4, 1.5, hh, 0.6, (60 + i * 12, 150 - i * 6, 60), 0, "grad", (150, 210, 90)),
+           Cube(xx, -9.6 - hh, 4.8, 1.5, hh, 0.6, (60 + i * 12, 150 - i * 6, 60), 0, "grad", (150, 210, 90))]
+for i, zz in enumerate([-3.2, -0.8, 1.6]):
+    cs += [Cube(-5.4, -13.2 + i * 0.6, zz, 0.6, 3.6 - i * 0.6, 1.5, (70, 150, 70), 0, "grad", (160, 215, 100)),
+           Cube(4.8, -13.2 + i * 0.6, zz, 0.6, 3.6 - i * 0.6, 1.5, (70, 150, 70), 0, "grad", (160, 215, 100))]
+cs += [Cube(-0.8, -13, -5.8, 1.6, 1.6, 0.8, (230, 60, 80), 0, "facet"), Cube(3.0, -11.8, -5.8, 1.2, 1.2, 0.8, (255, 250, 240), 0, "facet"),
+       Cube(-4.2, -11.8, -5.8, 1.2, 1.2, 0.8, (255, 200, 70), 0, "facet")]
+p.append(Part("wreath", None, cubes=cs))
+
+# ── Tricorne de pirate ──
+p = model("hat-pirate")
+BLK = (42, 34, 34)
+p.append(Part("hat", None, cubes=[
+    Cube(-4.7, -11, -4.7, 9.4, 2.6, 9.4, BLK, 0, "noise"),
+    Cube(-6, -12.6, -6, 12, 3, 1.4, BLK, 0, "noise"), Cube(-6, -12.6, 4.6, 12, 3, 1.4, BLK, 0, "noise"),
+    Cube(-6, -12.6, -4.6, 1.4, 3, 9.2, BLK, 0, "noise"), Cube(4.6, -12.6, -4.6, 1.4, 3, 9.2, BLK, 0, "noise"),
+    Cube(-6.1, -12.9, -6.1, 12.2, 0.5, 1.6, GOLD, 0, "noise"), Cube(-6.1, -12.9, 4.5, 12.2, 0.5, 1.6, GOLD, 0, "noise"),
+    Cube(-1.8, -12.4, -6.5, 3.6, 2.4, 0.5, (240, 240, 235), 0, "noise"),
+    Cube(-1.2, -11.8, -6.6, 0.9, 0.9, 0.3, (20, 20, 24)), Cube(0.3, -11.8, -6.6, 0.9, 0.9, 0.3, (20, 20, 24)),
+    Cube(-0.5, -10.7, -6.6, 1, 0.8, 0.3, (20, 20, 24))]))
+
+# ── Capes ──
+cape("cape-flame", (196, 48, 20), (255, 196, 40), (255, 224, 110), [10, 10, 9, 8], (130, 28, 14),
+     [Cube(-1.4, 0.2, -3.5, 2.8, 2.2, 0.6, (255, 140, 0), 0, "facet"), Cube(-0.6, 0.6, -3.55, 1.2, 1.2, 0.5, (255, 240, 120))], tails=True, tail_pat="grad")
+cape("cape-royal", (150, 20, 44), (90, 10, 32), (244, 244, 248), [10, 10, 10, 10], (240, 240, 246),
+     [Cube(-2.6, 0.3, -3.5, 1.5, 1.5, 0.6, GOLD, 0, "facet"), Cube(1.1, 0.3, -3.5, 1.5, 1.5, 0.6, GOLD, 0, "facet"),
+      Cube(-1.8, 0.7, -3.4, 3.6, 0.4, 0.3, GOLD_D), Cube(-0.6, 0.0, -3.7, 1.2, 1.2, 0.5, (214, 30, 62), 0, "facet")])
+cape("cape-cosmos", (22, 16, 64), (96, 44, 150), (120, 220, 255), [10, 10, 9, 7], (30, 24, 84),
+     [Cube(2.6, 0.1, -3.5, 2.0, 2.0, 0.6, (120, 220, 255), 0, "facet"), Cube(2.2, 0.9, -3.55, 3.2, 0.5, 0.5, (255, 240, 180))],
+     stars=True, tails=True)
+
+
+# ── Ailes (os + plumes ou membranes) ──
+def wings2(mid, bone, bl, lens, fa, fb, ca, cb, step=1.8, fw=1.6, spread=0.55, thick=1.2):
+    p = model(mid, 64)
+    for side, sg in (("L", 1), ("R", -1)):
+        p.append(Part("wing" + side, None, (sg * 2.2, 1.5, 2.6, 0.0, sg * spread, sg * -0.18), [
+            Cube(0 if sg > 0 else -bl, -thick / 2, -thick / 2, bl, thick, thick, bone, 0, "noise")]))
+        for i, ln in enumerate(lens):
+            px = sg * (1.2 + i * step)
+            ang = sg * (-0.10 - i * 0.14)
+            p.append(Part("f%s%d" % (side, i), "wing" + side, (px, 0.2, 0.0, 0.0, 0.0, ang), [
+                Cube(-fw / 2, 0, -0.3, fw, ln, 0.6, fa, 0, "grad", fb)]))
+            p.append(Part("c%s%d" % (side, i), "wing" + side, (px, 0.1, -0.5, 0.0, 0.0, ang * 0.9), [
+                Cube(-fw / 2 + 0.1, 0, -0.2, fw - 0.2, ln * 0.45, 0.5, ca, 0, "grad", cb)]))
+
+
+wings2("back-bat", (70, 40, 96), 8, [6, 9.5, 11.5, 9.5, 6], (58, 30, 80), (140, 56, 130), (96, 44, 120), (170, 80, 160), step=1.7, fw=1.8)
+wings2("back-dragon", (92, 46, 30), 11, [9, 12, 14.5, 12, 8], (170, 30, 30), (252, 130, 30), (200, 60, 30), (255, 190, 60), step=2.2, fw=2.0, spread=0.62, thick=1.8)
+
+# ── Réacteur dorsal ──
+p = model("back-jetpack")
+MET = (150, 160, 176)
+p.append(Part("tanks", None, cubes=[
+    Cube(-4.2, 1, 2.2, 3.6, 9, 3.6, MET, 0, "noise"), Cube(0.6, 1, 2.2, 3.6, 9, 3.6, MET, 0, "noise"),
+    Cube(-4.4, 0.4, 2.0, 4.0, 1.4, 4.0, (190, 50, 50), 0, "noise"), Cube(0.4, 0.4, 2.0, 4.0, 1.4, 4.0, (190, 50, 50), 0, "noise"),
+    Cube(-3.2, 10, 2.9, 2, 1.6, 2, (50, 54, 62), 0, "noise"), Cube(1.2, 10, 2.9, 2, 1.6, 2, (50, 54, 62), 0, "noise"),
+    Cube(-4.2, 4.4, 2.0, 8.4, 1.2, 4.0, (80, 86, 98), 0, "stitch"), Cube(-1.2, 3, 5.7, 2.4, 4, 0.8, (70, 200, 230), 0, "facet")]))
+p.append(Part("straps", None, cubes=[Cube(-3.4, 0, 2.0, 1.2, 4, 0.4, LEATHER_D), Cube(2.2, 0, 2.0, 1.2, 4, 0.4, LEATHER_D),
+                                       Cube(-3.4, -0.4, -2.4, 1.2, 0.4, 4.8, LEATHER_D), Cube(2.2, -0.4, -2.4, 1.2, 0.4, 4.8, LEATHER_D),
+                                       Cube(-3.4, 0, -2.4, 1.2, 8, 0.4, LEATHER_D), Cube(2.2, 0, -2.4, 1.2, 8, 0.4, LEATHER_D)]))
+for nm, xx in (("flameL", -2.2), ("flameR", 2.2)):
+    p.append(Part(nm, None, (xx, 11.6, 3.9, 0, 0, 0), [Cube(-0.9, 0, -0.9, 1.8, 2.6, 1.8, (255, 140, 30), 0, "grad", (255, 240, 120)),
+                                                       Cube(-0.5, 2.4, -0.5, 1.0, 1.6, 1.0, (255, 230, 120), 0, "grad", (255, 255, 230))]))
+
+# ── Carquois d'archer ──
+p = model("back-quiver")
+p.append(Part("quiver", None, cubes=[
+    Cube(0, -0.2, 2.4, 4.6, 10.5, 3.2, (130, 82, 44), 0, "stitch"), Cube(-0.2, -0.6, 2.2, 5.0, 1.1, 3.6, (80, 50, 28), 0, "noise"),
+    Cube(0.3, 4.5, 5.5, 4.0, 1.2, 0.5, GOLD, 0, "noise")]))
+for i, (x0, z0, h) in enumerate([(0.5, 3.0, 5.0), (1.6, 3.6, 6.2), (2.7, 3.0, 4.6), (3.5, 3.9, 5.6)]):
+    p.append(Part("arrow%d" % i, None, cubes=[Cube(x0, -0.6 - h, z0, 0.6, h, 0.6, (170, 128, 76), 0, "noise"),
+                                              Cube(x0 - 0.3, -0.6 - h - 0.2, z0 - 0.2, 1.2, 1.6, 1.0, (210, 50, 50) if i % 2 else (245, 245, 240), 0, "noise")]))
+p.append(Part("straps", None, cubes=[Cube(-3.4, 0, 2.0, 1.2, 4, 0.4, LEATHER_D), Cube(2.2, 0, 2.0, 1.2, 4, 0.4, LEATHER_D),
+                                       Cube(-3.4, -0.4, -2.4, 1.2, 0.4, 4.8, LEATHER_D), Cube(2.2, -0.4, -2.4, 1.2, 0.4, 4.8, LEATHER_D),
+                                       Cube(-3.4, 0, -2.4, 1.2, 8, 0.4, LEATHER_D), Cube(2.2, 0, -2.4, 1.2, 8, 0.4, LEATHER_D)]))
+
+# ── Sac de mineur ──
+p = model("back-miner")
+p.append(Part("pack", None, cubes=[
+    Cube(-4.2, 2, 2.2, 8.4, 9.5, 3.4, (126, 104, 70), 0, "stitch"), Cube(-4.4, 1.6, 4.9, 8.8, 3.4, 0.9, (96, 78, 50), 0, "stitch"),
+    Cube(-1, 3.6, 5.7, 2, 1.6, 0.5, (190, 190, 200), 0, "noise"), Cube(-4.9, 6.5, 3, 0.8, 4, 2.4, (96, 78, 50), 0, "stitch"),
+    Cube(4.1, 6.5, 3, 0.8, 4, 2.4, (96, 78, 50), 0, "stitch"),
+    Cube(3.2, -4.2, 5.4, 0.9, 12, 0.9, (140, 98, 56), 0, "noise"), Cube(1.4, -4.6, 5.2, 4.6, 1.3, 1.3, (170, 176, 190), 0, "noise"),
+    Cube(0.8, -4.4, 5.3, 1.0, 1.0, 1.0, (140, 146, 160)), Cube(5.6, -4.4, 5.3, 1.0, 1.0, 1.0, (140, 146, 160))]))
+p.append(Part("lamp", None, (-2.0, 0.4, 3.8, 0, 0, 0), [Cube(-1, -2.4, -1, 2, 2.4, 2, (255, 206, 90), 0, "facet"), Cube(-1.2, -2.8, -1.2, 2.4, 0.5, 2.4, (50, 44, 40)),
+                                                             Cube(-1.2, -0.2, -1.2, 2.4, 0.5, 2.4, (50, 44, 40))]))
+p.append(Part("straps", None, cubes=[Cube(-3.4, 0, 2.0, 1.2, 4, 0.4, LEATHER_D), Cube(2.2, 0, 2.0, 1.2, 4, 0.4, LEATHER_D),
+                                       Cube(-3.4, -0.4, -2.4, 1.2, 0.4, 4.8, LEATHER_D), Cube(2.2, -0.4, -2.4, 1.2, 0.4, 4.8, LEATHER_D),
+                                       Cube(-3.4, 0, -2.4, 1.2, 8, 0.4, LEATHER_D), Cube(2.2, 0, -2.4, 1.2, 8, 0.4, LEATHER_D)]))
 
 # ───────────── Modèles réservés à l'objet (pas de rendu sur le joueur) ─────────────
 def aura_item(mid, col):
